@@ -1,4 +1,3 @@
-
 /* eslint-disable no-unused-vars */
 
 const apiBaseUrl = (import.meta.env.VITE_API_URL ?? "").replace(/\/$/, "");
@@ -7,6 +6,9 @@ const transactionExportPaths = {
   "Fund Request": "fund-requests",
   "VA Transfer": "va-transactions",
   "Account Statement": "bank-transactions",
+  Payout: "payouts",
+  NXPayout: "nxpayouts",
+  "UPI Payout": "upi-payouts",
 };
 
 const MAX_RETRIES = 2;
@@ -14,7 +16,6 @@ const BASE_RETRY_DELAY = 500;
 
 let requestCounter = 0;
 let streamCounter = 0;
-
 
 // ============================================================
 // AUTH TOKEN REFRESH INTERCEPTOR
@@ -42,19 +43,16 @@ async function refreshAccessToken() {
   if (refreshPromise) {
     return refreshPromise;
   }
-console.log("Refreshing access token...");
+  console.log("Refreshing access token...");
   refreshPromise = (async () => {
     try {
-      const response = await fetch(
-        `${apiBaseUrl}/api/auth/refresh`,
-        {
-          method: "POST",
-          credentials: "include",
-          headers: {
-            Accept: "application/json",
-          },
-        }
-      );
+      const response = await fetch(`${apiBaseUrl}/api/auth/refresh`, {
+        method: "POST",
+        credentials: "include",
+        headers: {
+          Accept: "application/json",
+        },
+      });
 
       return response.ok;
     } catch {
@@ -78,8 +76,6 @@ function redirectToLogin() {
     window.location.replace("/login");
   }
 }
-
-
 
 // ============================================================
 // COMMON HELPERS
@@ -149,7 +145,7 @@ function getRetryDelay(response, attempt) {
     }
   }
 
-  return BASE_RETRY_DELAY * (2 ** attempt);
+  return BASE_RETRY_DELAY * 2 ** attempt;
 }
 
 function isRetryableStatus(status) {
@@ -157,10 +153,7 @@ function isRetryableStatus(status) {
 }
 
 function isNetworkError(error) {
-  return (
-    error instanceof TypeError ||
-    error?.name === "NetworkError"
-  );
+  return error instanceof TypeError || error?.name === "NetworkError";
 }
 
 // ============================================================
@@ -177,15 +170,11 @@ async function readResponse(response) {
       ? detail.map((item) => item.msg).join(", ")
       : detail;
 
-    throw new Error(
-      message || `Request failed (${response.status}).`
-    );
+    throw new Error(message || `Request failed (${response.status}).`);
   }
 
   if (!data || typeof data !== "object") {
-    throw new Error(
-      "The reconciliation API returned an invalid response."
-    );
+    throw new Error("The reconciliation API returned an invalid response.");
   }
 
   return data;
@@ -195,15 +184,13 @@ async function readResponse(response) {
 // CENTRALIZED REQUEST WITH RETRY
 // ============================================================
 
-
 async function requestJson(label, url, options = {}) {
   const method = (options.method || "GET").toUpperCase();
 
   const canRetry = method === "GET";
 
   const isAuthEndpoint =
-    url.includes("/api/auth/login") ||
-    url.includes("/api/auth/refresh");
+    url.includes("/api/auth/login") || url.includes("/api/auth/refresh");
 
   let authRetryCount = 0;
 
@@ -222,11 +209,7 @@ async function requestJson(label, url, options = {}) {
       // ACCESS TOKEN EXPIRED - REFRESH TOKEN AUTOMATICALLY
       // ======================================================
 
-      if (
-        response.status === 401 &&
-        !isAuthEndpoint &&
-        authRetryCount === 0
-      ) {
+      if (response.status === 401 && !isAuthEndpoint && authRetryCount === 0) {
         authRetryCount += 1;
 
         const refreshed = await refreshAccessToken();
@@ -239,9 +222,7 @@ async function requestJson(label, url, options = {}) {
         // Refresh token is also invalid or expired.
         redirectToLogin();
 
-        throw new Error(
-          "Your session has expired. Please login again."
-        );
+        throw new Error("Your session has expired. Please login again.");
       }
 
       // ======================================================
@@ -260,11 +241,8 @@ async function requestJson(label, url, options = {}) {
       }
 
       return await readResponse(response);
-
     } catch (error) {
-      const aborted =
-        options.signal?.aborted ||
-        error?.name === "AbortError";
+      const aborted = options.signal?.aborted || error?.name === "AbortError";
 
       if (
         !canRetry ||
@@ -275,13 +253,12 @@ async function requestJson(label, url, options = {}) {
         throw error;
       }
 
-      const delay = BASE_RETRY_DELAY * (2 ** attempt);
+      const delay = BASE_RETRY_DELAY * 2 ** attempt;
 
       await wait(delay, options.signal);
     }
   }
 }
-
 
 // ============================================================
 // CSV ERROR HANDLING
@@ -305,23 +282,18 @@ async function getExportErrorMessage(response) {
   } catch {
     const message = body.trim();
 
-    return message.startsWith("<")
-      ? fallbackMessage
-      : message;
+    return message.startsWith("<") ? fallbackMessage : message;
   }
 }
 
 function getExportFilename(response, fallbackFilename) {
-  const contentDisposition =
-    response.headers.get("content-disposition") ?? "";
+  const contentDisposition = response.headers.get("content-disposition") ?? "";
 
   const encodedFilename = contentDisposition.match(
-    /filename\*=UTF-8''([^;]+)/i
+    /filename\*=UTF-8''([^;]+)/i,
   )?.[1];
 
-  const plainFilename = contentDisposition.match(
-    /filename="?([^";]+)"?/i
-  )?.[1];
+  const plainFilename = contentDisposition.match(/filename="?([^";]+)"?/i)?.[1];
 
   let filename = plainFilename;
 
@@ -373,7 +345,7 @@ export async function submitReconciliation({
 
       const progress = Math.min(
         100,
-        Math.round((event.loaded / event.total) * 100)
+        Math.round((event.loaded / event.total) * 100),
       );
 
       onUploadProgress?.(progress);
@@ -387,9 +359,7 @@ export async function submitReconciliation({
       } catch {
         if (request.status >= 200 && request.status < 300) {
           reject(
-            new Error(
-              "The reconciliation API returned an invalid response."
-            )
+            new Error("The reconciliation API returned an invalid response."),
           );
           return;
         }
@@ -402,20 +372,14 @@ export async function submitReconciliation({
           ? detail.map((item) => item.msg).join(", ")
           : detail;
 
-        reject(
-          new Error(
-            message || `Request failed (${request.status}).`
-          )
-        );
+        reject(new Error(message || `Request failed (${request.status}).`));
 
         return;
       }
 
       if (!data || typeof data !== "object") {
         reject(
-          new Error(
-            "The reconciliation API returned an invalid response."
-          )
+          new Error("The reconciliation API returned an invalid response."),
         );
         return;
       }
@@ -424,17 +388,11 @@ export async function submitReconciliation({
     });
 
     request.addEventListener("error", () => {
-      reject(
-        new Error(
-          "Network error while uploading reconciliation files."
-        )
-      );
+      reject(new Error("Network error while uploading reconciliation files."));
     });
 
     request.addEventListener("abort", () => {
-      reject(
-        new Error("The reconciliation file upload was aborted.")
-      );
+      reject(new Error("The reconciliation file upload was aborted."));
     });
 
     request.addEventListener("timeout", () => {
@@ -445,17 +403,59 @@ export async function submitReconciliation({
   });
 }
 
+export async function submitMode2Reconciliation({
+  organizationReportFile,
+  bankStatementFiles = [],
+  transactionType = "all",
+}) {
+  if (!organizationReportFile) {
+    throw new Error("Organization report is required.");
+  }
+
+  if (bankStatementFiles.length === 0) {
+    throw new Error("Upload at least one bank statement.");
+  }
+
+  const formData = new FormData();
+
+  formData.append("organization_report_file", organizationReportFile);
+
+  bankStatementFiles.forEach((file) => {
+    formData.append("bank_statement_file", file);
+  });
+
+  formData.append("transaction_type", transactionType);
+
+  const response = await fetch(`${apiBaseUrl}/api/reconcile`, {
+    method: "POST",
+    credentials: "include",
+    body: formData,
+  });
+
+  let data;
+
+  try {
+    data = await response.json();
+  } catch {
+    throw new Error("Invalid response from reconciliation API.");
+  }
+
+  if (!response.ok) {
+    throw new Error(data?.detail || `Request failed (${response.status}).`);
+  }
+
+  return data;
+}
+
 // ============================================================
 // GET RECONCILIATION SUMMARY
 // ============================================================
 
-export async function getReconciliationSummary(
-  { signal } = {}
-) {
+export async function getReconciliationSummary({ signal } = {}) {
   return requestJson(
     "Get reconciliation summary",
     `${apiBaseUrl}/api/reconciliation/latest/summary`,
-    { signal }
+    { signal },
   );
 }
 
@@ -465,23 +465,15 @@ export async function getReconciliationSummary(
 
 export function openReconciliationStatusStream(
   jobId,
-  {
-    onMessage,
-    onError,
-    onOpen,
-    onProtocolError,
-  } = {}
+  { onMessage, onError, onOpen, onProtocolError } = {},
 ) {
   if (!jobId) {
-    throw new Error(
-      "A job ID is required to open the status stream."
-    );
+    throw new Error("A job ID is required to open the status stream.");
   }
 
   const streamId = `SSE-${++streamCounter}`;
 
-  const url =
-    `${apiBaseUrl}/api/reconciliation/${encodeURIComponent(jobId)}/events`;
+  const url = `${apiBaseUrl}/api/reconciliation/${encodeURIComponent(jobId)}/events`;
 
   // Include authentication cookies in SSE connection.
   const source = new EventSource(url, {
@@ -494,14 +486,8 @@ export function openReconciliationStatusStream(
     try {
       payload = JSON.parse(event.data);
 
-      if (
-        !payload ||
-        typeof payload !== "object" ||
-        Array.isArray(payload)
-      ) {
-        throw new Error(
-          "Status event must contain a JSON object."
-        );
+      if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+        throw new Error("Status event must contain a JSON object.");
       }
     } catch (error) {
       onProtocolError?.(error);
@@ -535,10 +521,7 @@ export function openReconciliationStatusStream(
 // RETRY RECONCILIATION
 // ============================================================
 
-export async function retryReconciliation(
-  jobId,
-  { signal } = {}
-) {
+export async function retryReconciliation(jobId, { signal } = {}) {
   if (!jobId) {
     throw new Error("A job ID is required to retry reconciliation.");
   }
@@ -549,7 +532,7 @@ export async function retryReconciliation(
     {
       method: "POST",
       signal,
-    }
+    },
   );
 }
 
@@ -567,28 +550,15 @@ export async function getReconciliationHistory({
     limit: String(limit),
   });
 
-  const url =
-    `${apiBaseUrl}/api/reconciliation/history?${params}`;
+  const url = `${apiBaseUrl}/api/reconciliation/history?${params}`;
 
-  return requestJson(
-    "Get reconciliation history",
-    url,
-    { signal }
-  );
+  return requestJson("Get reconciliation history", url, { signal });
 }
 
-export async function getReconciliationHistoryDetails(
-  jobId,
-  { signal } = {}
-) {
-  const url =
-    `${apiBaseUrl}/api/reconciliation/history/${encodeURIComponent(jobId)}`;
+export async function getReconciliationHistoryDetails(jobId, { signal } = {}) {
+  const url = `${apiBaseUrl}/api/reconciliation/history/${encodeURIComponent(jobId)}`;
 
-  return requestJson(
-    "Get reconciliation history details",
-    url,
-    { signal }
-  );
+  return requestJson("Get reconciliation history details", url, { signal });
 }
 
 // ============================================================
@@ -597,13 +567,7 @@ export async function getReconciliationHistoryDetails(
 
 export async function getFundRequests(
   jobId,
-  {
-    status = "NOT_FOUND",
-    page = 1,
-    limit = 100,
-    search = "",
-    signal,
-  } = {}
+  { status = "NOT_FOUND", page = 1, limit = 100, search = "", signal } = {},
 ) {
   const params = new URLSearchParams({
     status,
@@ -612,14 +576,9 @@ export async function getFundRequests(
   });
   if (search) params.set("search", search);
 
-  const url =
-    `${apiBaseUrl}/api/reconciliation/${encodeURIComponent(jobId)}/fund-requests?${params}`;
+  const url = `${apiBaseUrl}/api/reconciliation/${encodeURIComponent(jobId)}/fund-requests?${params}`;
 
-  return requestJson(
-    "Get fund request transactions",
-    url,
-    { signal }
-  );
+  return requestJson("Get fund request transactions", url, { signal });
 }
 
 // ============================================================
@@ -628,13 +587,7 @@ export async function getFundRequests(
 
 export async function getVaTransactions(
   jobId,
-  {
-    status = "NOT_FOUND",
-    page = 1,
-    limit = 100,
-    search = "",
-    signal,
-  } = {}
+  { status = "NOT_FOUND", page = 1, limit = 100, search = "", signal } = {},
 ) {
   const params = new URLSearchParams({
     status,
@@ -643,14 +596,72 @@ export async function getVaTransactions(
   });
   if (search) params.set("search", search);
 
-  const url =
-    `${apiBaseUrl}/api/reconciliation/${encodeURIComponent(jobId)}/va-transactions?${params}`;
+  const url = `${apiBaseUrl}/api/reconciliation/${encodeURIComponent(jobId)}/va-transactions?${params}`;
 
-  return requestJson(
-    "Get VA transactions",
-    url,
-    { signal }
-  );
+  return requestJson("Get VA transactions", url, { signal });
+}
+
+// ============================================================
+// PAYOUT TRANSACTIONS
+// ============================================================
+
+export async function getPayouts(
+  jobId,
+  { status = "NOT_FOUND", page = 1, limit = 100, search = "", signal } = {},
+) {
+  const params = new URLSearchParams({
+    status,
+    page: String(page),
+    limit: String(limit),
+  });
+
+  if (search) params.set("search", search);
+
+  const url = `${apiBaseUrl}/api/reconciliation/${encodeURIComponent(jobId)}/payouts?${params}`;
+
+  return requestJson("Get payout transactions", url, { signal });
+}
+
+// ============================================================
+// NXPAYOUT TRANSACTIONS
+// ============================================================
+
+export async function getNxpayouts(
+  jobId,
+  { status = "NOT_FOUND", page = 1, limit = 100, search = "", signal } = {},
+) {
+  const params = new URLSearchParams({
+    status,
+    page: String(page),
+    limit: String(limit),
+  });
+
+  if (search) params.set("search", search);
+
+  const url = `${apiBaseUrl}/api/reconciliation/${encodeURIComponent(jobId)}/nxpayouts?${params}`;
+
+  return requestJson("Get NXPayout transactions", url, { signal });
+}
+
+// ============================================================
+// UPI PAYOUT TRANSACTIONS
+// ============================================================
+
+export async function getUpiPayouts(
+  jobId,
+  { status = "NOT_FOUND", page = 1, limit = 100, search = "", signal } = {},
+) {
+  const params = new URLSearchParams({
+    status,
+    page: String(page),
+    limit: String(limit),
+  });
+
+  if (search) params.set("search", search);
+
+  const url = `${apiBaseUrl}/api/reconciliation/${encodeURIComponent(jobId)}/upi-payouts?${params}`;
+
+  return requestJson("Get UPI payout transactions", url, { signal });
 }
 
 // ============================================================
@@ -659,13 +670,7 @@ export async function getVaTransactions(
 
 export async function getBankTransactions(
   jobId,
-  {
-    status = "NOT_FOUND",
-    page = 1,
-    limit = 100,
-    search = "",
-    signal,
-  } = {}
+  { status = "NOT_FOUND", page = 1, limit = 100, search = "", signal } = {},
 ) {
   const params = new URLSearchParams({
     status,
@@ -674,14 +679,9 @@ export async function getBankTransactions(
   });
   if (search) params.set("search", search);
 
-  const url =
-    `${apiBaseUrl}/api/reconciliation/${encodeURIComponent(jobId)}/bank-transactions?${params}`;
+  const url = `${apiBaseUrl}/api/reconciliation/${encodeURIComponent(jobId)}/bank-transactions?${params}`;
 
-  return requestJson(
-    "Get bank statement transactions",
-    url,
-    { signal }
-  );
+  return requestJson("Get bank statement transactions", url, { signal });
 }
 
 // ============================================================
@@ -690,7 +690,7 @@ export async function getBankTransactions(
 
 export async function exportTransactionsCsv(
   jobId,
-  { source, status, signal } = {}
+  { source, status, signal } = {},
 ) {
   const exportPath = transactionExportPaths[source];
 
@@ -699,21 +699,16 @@ export async function exportTransactionsCsv(
   }
 
   if (!jobId) {
-    throw new Error(
-      "Run a reconciliation before exporting transactions."
-    );
+    throw new Error("Run a reconciliation before exporting transactions.");
   }
 
   if (!status) {
-    throw new Error(
-      "Choose a transaction status before exporting."
-    );
+    throw new Error("Choose a transaction status before exporting.");
   }
 
   const params = new URLSearchParams({ status });
 
-  const url =
-    `${apiBaseUrl}/api/reconciliation/${encodeURIComponent(jobId)}/${exportPath}/export?${params}`;
+  const url = `${apiBaseUrl}/api/reconciliation/${encodeURIComponent(jobId)}/${exportPath}/export?${params}`;
 
   let response;
 
@@ -729,32 +724,20 @@ export async function exportTransactionsCsv(
         headers: { Accept: "text/csv" },
       });
 
-      if (
-        isRetryableStatus(response.status) &&
-        attempt < MAX_RETRIES
-      ) {
+      if (isRetryableStatus(response.status) && attempt < MAX_RETRIES) {
         await wait(getRetryDelay(response, attempt), signal);
         continue;
       }
 
       break;
     } catch (error) {
-      const aborted =
-        signal?.aborted ||
-        error?.name === "AbortError";
+      const aborted = signal?.aborted || error?.name === "AbortError";
 
-      if (
-        aborted ||
-        !isNetworkError(error) ||
-        attempt >= MAX_RETRIES
-      ) {
+      if (aborted || !isNetworkError(error) || attempt >= MAX_RETRIES) {
         throw error;
       }
 
-      await wait(
-        BASE_RETRY_DELAY * (2 ** attempt),
-        signal
-      );
+      await wait(BASE_RETRY_DELAY * 2 ** attempt, signal);
     }
   }
 
@@ -762,13 +745,9 @@ export async function exportTransactionsCsv(
     throw new Error(await getExportErrorMessage(response));
   }
 
-  const fallbackFilename =
-    `${exportPath}-${status.toLowerCase().replaceAll("_", "-")}.csv`;
+  const fallbackFilename = `${exportPath}-${status.toLowerCase().replaceAll("_", "-")}.csv`;
 
-  const filename = getExportFilename(
-    response,
-    fallbackFilename
-  );
+  const filename = getExportFilename(response, fallbackFilename);
 
   const blob = await response.blob();
 
@@ -785,7 +764,10 @@ export async function exportTransactionsCsv(
 export async function deleteBankTransaction(jobId, bankTransactionId) {
   const apiBaseUrl = (import.meta.env.VITE_API_URL ?? "").replace(/\/$/, "");
   const url = `${apiBaseUrl}/api/reconciliation/${encodeURIComponent(jobId)}/bank-transactions/${encodeURIComponent(bankTransactionId)}`;
-  const response = await fetch(url, { method: "DELETE", credentials: "include" });
+  const response = await fetch(url, {
+    method: "DELETE",
+    credentials: "include",
+  });
   if (!response.ok) throw new Error("Delete failed");
   return response.json().catch(() => ({}));
 }
@@ -801,31 +783,22 @@ export { getCompanies, createCompany } from "./companyApi";
  * POST /api/reconciliation/{job_id}/manual-settlements
  */
 
-export async function createManualSettlement(
-  jobId,
-  payload,
-  { signal } = {}
-) {
+export async function createManualSettlement(jobId, payload, { signal } = {}) {
   if (!jobId) {
     throw new Error("A job ID is required.");
   }
 
-  const url =
-    `${apiBaseUrl}/api/reconciliation/${encodeURIComponent(jobId)}/manual-settlements`;
+  const url = `${apiBaseUrl}/api/reconciliation/${encodeURIComponent(jobId)}/manual-settlements`;
 
-  return requestJson(
-    "Create manual settlement",
-    url,
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json",
-      },
-      body: JSON.stringify(payload),
-      signal,
-    }
-  );
+  return requestJson("Create manual settlement", url, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Accept: "application/json",
+    },
+    body: JSON.stringify(payload),
+    signal,
+  });
 }
 
 /**
@@ -835,12 +808,7 @@ export async function createManualSettlement(
 
 export async function getManualSettlements(
   jobId,
-  {
-    page = 1,
-    limit = 100,
-    status = "all",
-    signal,
-  } = {}
+  { page = 1, limit = 100, status = "all", signal } = {},
 ) {
   const params = new URLSearchParams({
     page: String(page),
@@ -848,14 +816,9 @@ export async function getManualSettlements(
     status: String(status),
   });
 
-  const url =
-    `${apiBaseUrl}/api/reconciliation/${encodeURIComponent(jobId)}/manual-settlements?${params}`;
+  const url = `${apiBaseUrl}/api/reconciliation/${encodeURIComponent(jobId)}/manual-settlements?${params}`;
 
-  return requestJson(
-    "Get manual settlements",
-    url,
-    { signal }
-  );
+  return requestJson("Get manual settlements", url, { signal });
 }
 
 /**
@@ -865,29 +828,21 @@ export async function getManualSettlements(
 
 export async function reverseManualSettlement(
   settlementId,
-  {
-    reason,
-    signal,
-  } = {}
+  { reason, signal } = {},
 ) {
   if (!settlementId) {
     throw new Error("A settlement ID is required.");
   }
 
-  const url =
-    `${apiBaseUrl}/api/reconciliation/manual-settlements/${encodeURIComponent(settlementId)}/reverse`;
+  const url = `${apiBaseUrl}/api/reconciliation/manual-settlements/${encodeURIComponent(settlementId)}/reverse`;
 
-  return requestJson(
-    "Reverse manual settlement",
-    url,
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json",
-      },
-      body: JSON.stringify(reason ? { reason } : {}),
-      signal,
-    }
-  );
+  return requestJson("Reverse manual settlement", url, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Accept: "application/json",
+    },
+    body: JSON.stringify(reason ? { reason } : {}),
+    signal,
+  });
 }

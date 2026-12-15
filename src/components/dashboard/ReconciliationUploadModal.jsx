@@ -1,7 +1,10 @@
 import { useEffect, useState } from "react";
 import { FileText, Upload, X } from "lucide-react";
 import { getReconciliationCounts } from "../../utils/reconciliation";
-import { submitReconciliation } from "../../services/reconciliationApi";
+import {
+  submitReconciliation,
+  submitMode2Reconciliation,
+} from "../../services/reconciliationApi";
 
 function formatFileSize(size) {
   if (size < 1024 * 1024) {
@@ -19,6 +22,7 @@ function UploadStep({
   onAddFiles,
   onRemoveFile,
   disabled,
+  multiple = true,
 }) {
   return (
     <section className="upload-step">
@@ -34,7 +38,7 @@ function UploadStep({
         <input
           type="file"
           accept=".csv,.xls,.xlsx"
-          multiple
+          multiple={multiple}
           disabled={disabled}
           onChange={(event) => {
             onAddFiles(Array.from(event.target.files ?? []));
@@ -111,7 +115,11 @@ function getNextSnack(snake, snackIndex) {
   for (let offset = 0; offset < SNACK_POSITIONS.length; offset += 1) {
     const position =
       SNACK_POSITIONS[(snackIndex + offset) % SNACK_POSITIONS.length];
-    if (!snake.some((segment) => segment.x === position.x && segment.y === position.y)) {
+    if (
+      !snake.some(
+        (segment) => segment.x === position.x && segment.y === position.y,
+      )
+    ) {
       return position;
     }
   }
@@ -136,10 +144,7 @@ function advanceSnakeGame(game) {
     }))
     .filter(
       ({ x, y }) =>
-        x >= 0 &&
-        x < SNAKE_GRID.columns &&
-        y >= 0 &&
-        y < SNAKE_GRID.rows,
+        x >= 0 && x < SNAKE_GRID.columns && y >= 0 && y < SNAKE_GRID.rows,
     )
     .sort((first, second) => {
       const firstDistance =
@@ -242,7 +247,9 @@ function UploadProgressOverlay({ isAwaitingResult }) {
       <section className="upload-progress-card" aria-busy="true">
         <span className="upload-modal-eyebrow">RECONCILIATION IN PROGRESS</span>
         <h2>
-          {isAwaitingResult ? "Getting everything ready" : "Uploading your files"}
+          {isAwaitingResult
+            ? "Getting everything ready"
+            : "Uploading your files"}
         </h2>
         <SnakeGame />
         <p className="upload-progress-message" role="status" aria-live="polite">
@@ -263,17 +270,23 @@ export default function ReconciliationUploadModal({
   onClose,
   onSubmitted,
   onNotify,
+  mode = "mode1",
 }) {
   const [vaFiles, setVaFiles] = useState([]);
   const [fundFiles, setFundFiles] = useState([]);
   const [statementFiles, setStatementFiles] = useState([]);
+  const [organizationReportFile, setOrganizationReportFile] = useState(null);
+  const [bankStatementFiles, setBankStatementFiles] = useState([]);
+  const [transactionType, setTransactionType] = useState("all");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isAwaitingResult, setIsAwaitingResult] = useState(false);
   const [submitError, setSubmitError] = useState("");
   const [result, setResult] = useState(null);
 
   const canSubmit =
-    vaFiles.length > 0 && fundFiles.length > 0 && statementFiles.length > 0;
+    mode === "mode2"
+      ? organizationReportFile !== null && bankStatementFiles.length > 0
+      : vaFiles.length > 0 && fundFiles.length > 0 && statementFiles.length > 0;
 
   const addFiles = (setFiles, newFiles) => {
     setFiles((currentFiles) => [...currentFiles, ...newFiles]);
@@ -308,18 +321,30 @@ export default function ReconciliationUploadModal({
     let wasSubmitted = false;
 
     try {
-      const responseData = await submitReconciliation({
-        fundFiles,
-        vaFiles,
-        statementFiles,
-        onUploadProgress: (progress) => {
-          if (progress >= 100) {
-            setIsAwaitingResult(true);
-          }
-        },
-      });
+      const onUploadProgress = (progress) => {
+        if (progress >= 100) {
+          setIsAwaitingResult(true);
+        }
+      };
+
+      const responseData =
+        mode === "mode2"
+          ? await submitMode2Reconciliation({
+              organizationReportFile,
+              bankStatementFiles,
+              transactionType,
+              onUploadProgress,
+            })
+          : await submitReconciliation({
+              fundFiles,
+              vaFiles,
+              statementFiles,
+              onUploadProgress,
+            });
       if (typeof responseData.job_id !== "string" || !responseData.job_id) {
-        throw new Error("The reconciliation API response did not include a job ID.");
+        throw new Error(
+          "The reconciliation API response did not include a job ID.",
+        );
       }
 
       setIsAwaitingResult(true);
@@ -328,14 +353,23 @@ export default function ReconciliationUploadModal({
       onSubmitted({
         jobId: responseData.job_id,
         submittedAt: new Date().toISOString(),
-        files: [
-          ...vaFiles.map((file) => ({ type: "VA Transaction", file })),
-          ...fundFiles.map((file) => ({ type: "Fund Request", file })),
-          ...statementFiles.map((file) => ({
-            type: "Account Statement",
-            file,
-          })),
-        ],
+        files:
+          mode === "mode2"
+            ? [
+                { type: "Organization Report", file: organizationReportFile },
+                ...bankStatementFiles.map((file) => ({
+                  type: "Bank Statement",
+                  file,
+                })),
+              ]
+            : [
+                ...vaFiles.map((file) => ({ type: "VA Transaction", file })),
+                ...fundFiles.map((file) => ({ type: "Fund Request", file })),
+                ...statementFiles.map((file) => ({
+                  type: "Account Statement",
+                  file,
+                })),
+              ],
         result: responseData,
       });
     } catch (error) {
@@ -385,47 +419,91 @@ export default function ReconciliationUploadModal({
         </header>
 
         <div className="upload-modal-content">
-          <UploadStep
-            step="01"
-            title="VA Transaction"
-            description="Select one or more VA transaction files."
-            files={vaFiles}
-            disabled={isSubmitting}
-            onAddFiles={(files) => addFiles(setVaFiles, files)}
-            onRemoveFile={(index) => removeFile(setVaFiles, index)}
-          />
-          <UploadStep
-            step="02"
-            title="Fund Request"
-            description="Select one or more fund request files."
-            files={fundFiles}
-            disabled={isSubmitting}
-            onAddFiles={(files) => addFiles(setFundFiles, files)}
-            onRemoveFile={(index) => removeFile(setFundFiles, index)}
-          />
-          <UploadStep
-            step="03"
-            title="Account Statement"
-            description="Select one or more account statement files."
-            files={statementFiles}
-            disabled={isSubmitting}
-            onAddFiles={(files) => addFiles(setStatementFiles, files)}
-            onRemoveFile={(index) => removeFile(setStatementFiles, index)}
-          />
+          {mode === "mode2" ? (
+            <>
+              <UploadStep
+                step="01"
+                title="Organization Report"
+                description="Select your combined organization report."
+                files={organizationReportFile ? [organizationReportFile] : []}
+                multiple={false}
+                disabled={isSubmitting}
+                onAddFiles={(files) =>
+                  setOrganizationReportFile(files[0] ?? null)
+                }
+                onRemoveFile={() => setOrganizationReportFile(null)}
+              />
+
+              <UploadStep
+                step="02"
+                title="Account Statement"
+                description="Select one or more account statement files."
+                files={bankStatementFiles}
+                disabled={isSubmitting}
+                onAddFiles={(files) => addFiles(setBankStatementFiles, files)}
+                onRemoveFile={(index) =>
+                  removeFile(setBankStatementFiles, index)
+                }
+              />
+              <div className="transaction-type-field">
+                <label htmlFor="transactionType">Transaction Type</label>
+
+                <select
+                  id="transactionType"
+                  value={transactionType}
+                  onChange={(event) => setTransactionType(event.target.value)}
+                  disabled={isSubmitting}
+                >
+                  <option value="all">All Transactions</option>
+                  <option value="credit">Credit</option>
+                  <option value="debit">Debit</option>
+                </select>
+              </div>
+            </>
+          ) : (
+            <>
+              <UploadStep
+                step="01"
+                title="VA Transaction"
+                description="Select one or more VA transaction files."
+                files={vaFiles}
+                disabled={isSubmitting}
+                onAddFiles={(files) => addFiles(setVaFiles, files)}
+                onRemoveFile={(index) => removeFile(setVaFiles, index)}
+              />
+              <UploadStep
+                step="02"
+                title="Fund Request"
+                description="Select one or more fund request files."
+                files={fundFiles}
+                disabled={isSubmitting}
+                onAddFiles={(files) => addFiles(setFundFiles, files)}
+                onRemoveFile={(index) => removeFile(setFundFiles, index)}
+              />
+              <UploadStep
+                step="03"
+                title="Account Statement"
+                description="Select one or more account statement files."
+                files={statementFiles}
+                disabled={isSubmitting}
+                onAddFiles={(files) => addFiles(setStatementFiles, files)}
+                onRemoveFile={(index) => removeFile(setStatementFiles, index)}
+              />
+            </>
+          )}
+
           {submitError && (
             <p className="upload-submit-error" role="alert">
               {submitError}
             </p>
           )}
-          {result && (
-            <ReconciliationSuccess result={result} />
-          )}
+          {result && <ReconciliationSuccess result={result} />}
         </div>
 
         <footer className="upload-modal-footer">
           <p>
             {canSubmit
-              ? "All three file types are ready to submit."
+              ? "All required files are ready to submit."
               : "Select at least one file in each section to submit."}
           </p>
           <div className="upload-modal-actions">

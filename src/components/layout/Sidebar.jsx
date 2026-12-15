@@ -1,4 +1,3 @@
-
 import {
   Building2,
   History,
@@ -7,6 +6,7 @@ import {
   X,
   LogIn,
   LogOut,
+  FileSpreadsheet,
 } from "lucide-react";
 
 import { NavLink, useNavigate } from "react-router-dom";
@@ -38,9 +38,7 @@ export default function Sidebar({ isOpen, onToggle }) {
   return (
     <aside
       className={
-        isOpen
-          ? "sidebar sidebar-expanded"
-          : "sidebar sidebar-collapsed"
+        isOpen ? "sidebar sidebar-expanded" : "sidebar sidebar-collapsed"
       }
       id="dashboard-sidebar"
     >
@@ -71,7 +69,6 @@ export default function Sidebar({ isOpen, onToggle }) {
       </div>
 
       <nav className="sidebar-nav">
-       
         <NavLink
           to="/"
           end
@@ -83,6 +80,18 @@ export default function Sidebar({ isOpen, onToggle }) {
         >
           <LayoutDashboard size={19} />
           {isOpen && <span>Dashboard</span>}
+        </NavLink>
+
+        <NavLink
+          to="/dashboard-1"
+          className={({ isActive }) =>
+            isActive ? "nav-item active" : "nav-item"
+          }
+          aria-label={isOpen ? undefined : "Dashboard 1"}
+          title={isOpen ? undefined : "Dashboard 1"}
+        >
+          <FileSpreadsheet size={19} />
+          {isOpen && <span>Dashboard 1</span>}
         </NavLink>
 
         <NavLink

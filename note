@@ -1,0 +1,5 @@
+fund transfer --> credit only -- ignore debit
+va transfer --> credit only -- ignore debit
+payout --> debit only -- ignore credit (refund == credit), ignore pending/failed transaction 
+upiPayout --> debit only -- ignore credit (refund == credit), ignore pending/failed transaction 
+nxpayout --> debit only -- ignore credit (refund == credit), ignore pending/failed transaction 

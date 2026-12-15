@@ -1,4 +1,3 @@
-
 /**
  * Maps an incoming reconciliation status into the visual tone used by the UI.
  */
@@ -29,13 +28,13 @@ function StatusCell({ value }) {
   }
 
   return (
-    <span className={`transaction-status transaction-status-${getStatusTone(value)}`}>
+    <span
+      className={`transaction-status transaction-status-${getStatusTone(value)}`}
+    >
       {value}
     </span>
   );
 }
-
-
 
 /**
  * Displays the full reconciliation view for a set of transactions.
@@ -49,7 +48,10 @@ export default function TransactionTable({
   onSettle,
   onDelete,
   jobId,
+  mode = "mode1",
 }) {
+  const isMode2 = mode === "mode2";
+  const columnCount = isMode2 ? 20 : 25;
   return (
     <div className="table-wrapper">
       <table
@@ -58,48 +60,91 @@ export default function TransactionTable({
         aria-busy={isLoading}
       >
         <thead>
-          <tr>
-            <th className="transaction-group-header" colSpan={10}>
-              Source Transaction Details
-            </th>
-            <th className="transaction-group-header" colSpan={8}>
-              ACSMT Statement Details
-            </th>
-            <th className="transaction-group-header" colSpan={6}>
-              Match Checks
-            </th>
-            <th className="transaction-group-header" colSpan={1}>
-              Action
-            </th>
-          </tr>
+          {isMode2 ? (
+            <>
+              <tr>
+                <th className="transaction-group-header" colSpan={10}>
+                  Organization Transaction Details
+                </th>
+                <th className="transaction-group-header" colSpan={8}>
+                  Bank Statement Details
+                </th>
+                <th className="transaction-group-header" colSpan={2}>
+                  Reconciliation Result
+                </th>
+              </tr>
 
-          <tr>
-            <th>Transaction ID</th>
-            <th>Row Number</th>
-            <th>Reference Number</th>
-            <th>Source Amount</th>
-            <th>Source User</th>
-            <th>Source Date</th>
-            <th>Source Status</th>
-            <th>Source Bank</th>
-            <th>Payment Mode</th>
-            <th>Virtual Account Number</th>
-            <th>ACSMT Row</th>
-            <th>ACSMT Bank</th>
-            <th>ACSMT UTR</th>
-            <th>ACSMT Reference Number</th>
-            <th>ACSMT Amount</th>
-            <th>ACSMT User</th>
-            <th>ACSMT Date</th>
-            <th>ACSMT Narration</th>
-            <th>Reference Status</th>
-            <th>Amount Status</th>
-            <th>User Status</th>
-            <th>Date Status</th>
-            <th>Final Status</th>
-            <th>Remark</th>
-            <th>Action</th>
-          </tr>
+              <tr>
+                <th>Transaction ID</th>
+                <th>Row Number</th>
+                <th>Reference Number</th>
+                <th>Amount</th>
+                <th>User</th>
+                <th>Date</th>
+                <th>Source Status</th>
+                <th>Source Bank</th>
+                <th>Payment Mode</th>
+                <th>Virtual Account Number</th>
+
+                <th>Bank Row</th>
+                <th>Bank</th>
+                <th>UTR</th>
+                <th>Reference</th>
+                <th>Amount</th>
+                <th>Account Holder</th>
+                <th>Date</th>
+                <th>Narration</th>
+
+                <th>Final Status</th>
+                <th>Remark</th>
+              </tr>
+            </>
+          ) : (
+            <>
+              <tr>
+                <th className="transaction-group-header" colSpan={10}>
+                  Source Transaction Details
+                </th>
+                <th className="transaction-group-header" colSpan={8}>
+                  ACSMT Statement Details
+                </th>
+                <th className="transaction-group-header" colSpan={6}>
+                  Match Checks
+                </th>
+                <th className="transaction-group-header" colSpan={1}>
+                  Action
+                </th>
+              </tr>
+
+              <tr>
+                <th>Transaction ID</th>
+                <th>Row Number</th>
+                <th>Reference Number</th>
+                <th>Source Amount</th>
+                <th>Source User</th>
+                <th>Source Date</th>
+                <th>Source Status</th>
+                <th>Source Bank</th>
+                <th>Payment Mode</th>
+                <th>Virtual Account Number</th>
+                <th>ACSMT Row</th>
+                <th>ACSMT Bank</th>
+                <th>ACSMT UTR</th>
+                <th>ACSMT Reference Number</th>
+                <th>ACSMT Amount</th>
+                <th>ACSMT User</th>
+                <th>ACSMT Date</th>
+                <th>ACSMT Narration</th>
+                <th>Reference Status</th>
+                <th>Amount Status</th>
+                <th>User Status</th>
+                <th>Date Status</th>
+                <th>Final Status</th>
+                <th>Remark</th>
+                <th>Action</th>
+              </tr>
+            </>
+          )}
         </thead>
 
         <tbody>
@@ -110,7 +155,7 @@ export default function TransactionTable({
                 key={`skeleton-${rowIndex}`}
                 aria-hidden="true"
               >
-                {Array.from({ length: 25 }, (_, cellIndex) => (
+                {Array.from({ length: columnCount }, (_, cellIndex) => (
                   <td key={cellIndex}>
                     <span className="transaction-skeleton-cell" />
                   </td>
@@ -125,17 +170,56 @@ export default function TransactionTable({
             </tr>
           ) : (
             transactions.map((transaction, index) => {
-              const finalStatus =
-                transaction.finalStatus ?? transaction.status;
+              if (isMode2) {
+                return (
+                  <tr
+                    key={
+                      transaction.sourceTransactionId ??
+                      transaction.txnId ??
+                      index
+                    }
+                  >
+                    <td className="transaction-id">
+                      {transaction.txnId ?? "—"}
+                    </td>
+                    <td>{transaction.rowNumber ?? "—"}</td>
+                    <td>{transaction.refNum ?? "—"}</td>
+                    <td className="transaction-amount">
+                      {transaction.fundReqAmount ?? "—"}
+                    </td>
+                    <td>{transaction.user ?? "—"}</td>
+                    <td>{transaction.requestDate ?? "—"}</td>
+                    <td>{transaction.requestStatus ?? "—"}</td>
+                    <td>{transaction.sourceBank ?? "—"}</td>
+                    <td>{transaction.paymentMode ?? "—"}</td>
+                    <td>{transaction.virtualAccountNumber ?? "—"}</td>
+
+                    <td>{transaction.accountRow ?? "—"}</td>
+                    <td>{transaction.accountBank ?? "—"}</td>
+                    <td>{transaction.accountUtr ?? "—"}</td>
+                    <td>{transaction.accountRefNumber ?? "—"}</td>
+                    <td>{transaction.accountAmount ?? "—"}</td>
+                    <td>{transaction.accountUser ?? "—"}</td>
+                    <td>{transaction.accountDate ?? "—"}</td>
+                    <td>{transaction.accountNarration ?? "—"}</td>
+
+                    <td>
+                      <StatusCell
+                        value={transaction.finalStatus ?? transaction.status}
+                      />
+                    </td>
+                    <td>{transaction.remark ?? "—"}</td>
+                  </tr>
+                );
+              }
+              const finalStatus = transaction.finalStatus ?? transaction.status;
 
               const isUnmatched =
                 String(finalStatus).toLowerCase() === "unmatched" ||
                 String(finalStatus).toUpperCase() === "NOT_FOUND";
 
               return (
-                <tr
-                  key={transaction.source_transaction_id || index}
-                >
+                <tr key={transaction.source_transaction_id || index}>
                   <td className="transaction-id">
                     {transaction.txnId ?? transaction.id ?? "—"}
                   </td>
@@ -182,7 +266,9 @@ export default function TransactionTable({
                         <button
                           className="delete-button"
                           type="button"
-                          onClick={() => onDelete?.(jobId, transaction.bankTransactionId)}
+                          onClick={() =>
+                            onDelete?.(jobId, transaction.bankTransactionId)
+                          }
                           disabled={!onDelete}
                           title={
                             !onDelete
