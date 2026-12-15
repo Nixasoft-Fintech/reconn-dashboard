@@ -51,7 +51,7 @@ export default function TransactionTable({
   mode = "mode1",
 }) {
   const isMode2 = mode === "mode2";
-  const columnCount = isMode2 ? 20 : 25;
+  const columnCount = isMode2 ? 21 : 25;
   return (
     <div className="table-wrapper">
       <table
@@ -71,6 +71,9 @@ export default function TransactionTable({
                 </th>
                 <th className="transaction-group-header" colSpan={2}>
                   Reconciliation Result
+                </th>
+                <th className="transaction-group-header" colSpan={1}>
+                  Action
                 </th>
               </tr>
 
@@ -97,6 +100,7 @@ export default function TransactionTable({
 
                 <th>Final Status</th>
                 <th>Remark</th>
+                <th>Action</th>
               </tr>
             </>
           ) : (
@@ -209,6 +213,39 @@ export default function TransactionTable({
                       />
                     </td>
                     <td>{transaction.remark ?? "—"}</td>
+                    <td>
+                      {String(
+                        transaction.finalStatus ?? transaction.status,
+                      ).toUpperCase() === "NOT_FOUND" ||
+                      String(
+                        transaction.finalStatus ?? transaction.status,
+                      ).toUpperCase() === "UNMATCHED" ? (
+                        isSettlementDisabled ? (
+                          <button
+                            className="delete-button"
+                            type="button"
+                            onClick={() =>
+                              onDelete?.(jobId, transaction.bankTransactionId)
+                            }
+                            disabled={!onDelete}
+                            title="Delete unmatched bank statement record"
+                          >
+                            Delete
+                          </button>
+                        ) : (
+                          <button
+                            className="settle-button"
+                            type="button"
+                            onClick={() => onSettle?.(transaction)}
+                            disabled={!onSettle}
+                          >
+                            Settle
+                          </button>
+                        )
+                      ) : (
+                        "—"
+                      )}
+                    </td>
                   </tr>
                 );
               }

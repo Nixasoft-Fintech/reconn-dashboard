@@ -688,6 +688,7 @@ export default function Dashboard1() {
         )}
       </section>
       <Mode2TransactionTabs
+        companies={companies}
         jobId={activeJobId}
         isWaitingForSummary={Boolean(activeJobId) && !canLoadTransactions}
         onSummaryRefresh={refreshSummary}
