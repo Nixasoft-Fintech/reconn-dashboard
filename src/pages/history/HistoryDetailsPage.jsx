@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 import TransactionTabs from "../../components/dashboard/TransactionTabs";
-import { getReconciliationHistoryDetails } from "../../services/reconciliationApi";
+import { getReconciliationHistoryDetails } from "../../services/index";
 import HistoryFiles from "./HistoryFiles";
 
 function formatValue(value) {
@@ -71,55 +71,72 @@ export default function HistoryDetailsPage({ companies = [] }) {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const loadHistoryDetails = useCallback(async () => {
-    const controller = new AbortController();
-    let isCurrentRequest = true;
+  const loadHistoryDetails = useCallback(
+    async (signal) => {
+      try {
+        const response = await getReconciliationHistoryDetails(jobId, {
+          signal,
+        });
 
+        if (response.job_id !== jobId) {
+          throw new Error(
+            "The history API returned details for a different or invalid job.",
+          );
+        }
+
+        setRecord(response);
+        setError("");
+      } catch (requestError) {
+        if (
+          !(requestError instanceof Error && requestError.name === "AbortError")
+        ) {
+          setError(
+            requestError instanceof Error
+              ? requestError.message
+              : "Unable to load reconciliation job details.",
+          );
+        }
+      }
+    },
+    [jobId],
+  );
+
+  const refreshHistory = useCallback(async () => {
     setIsLoading(true);
     setError("");
 
     try {
-      const response = await getReconciliationHistoryDetails(jobId, {
-        signal: controller.signal,
-      });
-      if (response.job_id !== jobId) {
-        throw new Error(
-          "The history API returned details for a different or invalid job.",
-        );
-      }
-      if (isCurrentRequest) {
-        setRecord(response);
-      }
-    } catch (requestError) {
-      if (
-        isCurrentRequest &&
-        !(requestError instanceof Error && requestError.name === "AbortError")
-      ) {
-        setError(
-          requestError instanceof Error
-            ? requestError.message
-            : "Unable to load reconciliation job details.",
-        );
-      }
+      await loadHistoryDetails();
     } finally {
-      if (isCurrentRequest) {
-        setIsLoading(false);
-      }
+      setIsLoading(false);
     }
-  }, [jobId]);
-
-  const refreshHistory = useCallback(async () => {
-    await loadHistoryDetails();
   }, [loadHistoryDetails]);
 
   useEffect(() => {
-    if (!jobId) {
-      return undefined;
-    }
+    if (!jobId) return undefined;
 
-    loadHistoryDetails();
+    const controller = new AbortController();
+    let isCurrent = true;
 
-    return () => {};
+    const fetchDetails = async () => {
+      setIsLoading(true);
+      setError("");
+
+      try {
+        await loadHistoryDetails(controller.signal);
+      } finally {
+        if (isCurrent) {
+          setIsLoading(false);
+        }
+      }
+    };
+
+    void fetchDetails();
+
+    return () => {
+      isCurrent = false;
+      controller.abort();
+    };
   }, [jobId, loadHistoryDetails]);
 
   const currentRecord = record?.job_id === jobId ? record : null;
@@ -179,7 +196,9 @@ export default function HistoryDetailsPage({ companies = [] }) {
                 </div>
                 <div>
                   <dt>Processing duration</dt>
-                  <dd>{formatDuration(currentRecord.processing_duration_seconds)}</dd>
+                  <dd>
+                    {formatDuration(currentRecord.processing_duration_seconds)}
+                  </dd>
                 </div>
               </dl>
             </section>

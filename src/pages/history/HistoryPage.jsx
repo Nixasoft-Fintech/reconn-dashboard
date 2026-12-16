@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Eye } from "lucide-react";
 import { Link } from "react-router-dom";
-import { getReconciliationHistory } from "../../services/reconciliationApi";
+import { getReconciliationHistory } from "../../services/index";
 import { getUploadedFiles } from "./uploadedFiles";
 
 const PAGE_SIZE = 100;

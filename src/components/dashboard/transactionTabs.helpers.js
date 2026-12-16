@@ -1,37 +1,28 @@
-import { settlements } from "../../services/settlementsApi";
+import { getManualSettlements } from "../../services/reconciliation/manualSettlements.js";
 
 function formatCurrency(value) {
-
   const amount = Number(value);
 
   return Number.isFinite(amount)
-
     ? new Intl.NumberFormat("en-IN", {
-
         style: "currency",
 
         currency: "INR",
 
         maximumFractionDigits: 2,
-
       }).format(amount)
-
     : "—";
-
 }
 
 function formatTransactionDate(dateValue) {
-
   if (!dateValue) return "—";
 
   try {
-
     const d = new Date(dateValue);
 
     if (Number.isNaN(d.getTime())) return String(dateValue);
 
     return new Intl.DateTimeFormat("en-IN", {
-
       day: "numeric",
 
       month: "short",
@@ -43,15 +34,10 @@ function formatTransactionDate(dateValue) {
       minute: "2-digit",
 
       hour12: true,
-
     }).format(d);
-
   } catch {
-
     return String(dateValue);
-
   }
-
 }
 
 function mapTransactionStatusClass(value) {
@@ -77,32 +63,20 @@ function mapTransactionStatusClass(value) {
 }
 
 function mapTransaction(item, requestedStatus) {
-  const extractedReference = Array.isArray(
-
-    item.bank_extracted_references,
-
-  )
-
+  const extractedReference = Array.isArray(item.bank_extracted_references)
     ? item.bank_extracted_references[0]
-
     : "";
 
   const finalStatus = String(
-
     item.final_status ?? requestedStatus,
-
   ).toUpperCase();
 
   const bankTxnId =
-
     item.bank_transaction_id != null
-
       ? String(item.bank_transaction_id)
-
       : undefined;
 
   return {
-
     rawItem: item,
 
     sourceType: item.source_type,
@@ -116,34 +90,21 @@ function mapTransaction(item, requestedStatus) {
     bankTransactionId: item.bank_transaction_id,
 
     txnId:
-
       item.source_transaction_id ??
-
       bankTxnId ??
-
       (item.bank_row_number != null
-
         ? `BANK-${item.bank_row_number}`
-
         : undefined),
 
     rowNumber: item.source_row_number,
 
-    refNum:
-
-      item.source_reference_number ?? item.source_reference,
+    refNum: item.source_reference_number ?? item.source_reference,
 
     fundReqAmount: item.source_amount,
 
     user: item.source_user,
 
-    requestDate:
-
-      item.source_data?.["Date Time"] ??
-
-      item.source_date ??
-
-      "",
+    requestDate: item.source_data?.["Date Time"] ?? item.source_date ?? "",
 
     requestStatus: item.source_status,
 
@@ -163,21 +124,11 @@ function mapTransaction(item, requestedStatus) {
 
     accountAmount: item.bank_amount,
 
-    accountUser:
+    accountUser: item.bank_user ?? item.bank_account_holder,
 
-      item.bank_user ?? item.bank_account_holder,
+    accountDate: item.bank_date ?? item.bank_value_date,
 
-    accountDate:
-
-      item.bank_date ?? item.bank_value_date,
-
-    accountNarration:
-
-      item.bank_narration ??
-
-      item.bank_data?.Particulars ??
-
-      "",
+    accountNarration: item.bank_narration ?? item.bank_data?.Particulars ?? "",
 
     referenceStatus: item.reference_status,
 
@@ -189,42 +140,24 @@ function mapTransaction(item, requestedStatus) {
 
     finalStatus: item.final_status,
 
-    status:
-
-      finalStatus === "MATCHED"
-
-        ? "Matched"
-
-        : "Unmatched",
+    status: finalStatus === "MATCHED" ? "Matched" : "Unmatched",
 
     remark:
-
       item.exception_reason ??
-
       item.source_data?.Remark ??
-
       item.source_data?.Description ??
-
       "",
 
     settleWith: "",
-
   };
-
 }
 
 function matchesTransactionSearch(transaction, query) {
-
   return Object.values(transaction).some(
-
     (value) =>
-
       (typeof value === "string" || typeof value === "number") &&
-
       String(value).toLowerCase().includes(query),
-
   );
-
 }
 
 // ============================================================
@@ -240,8 +173,7 @@ async function fetchSettlements(jobId, status, page, limit, { signal } = {}) {
 
   const safeStatus = status || "all";
 
-  const response = await settlements({
-    jobId,
+  const response = await getManualSettlements(jobId, {
     page,
     limit,
     status: safeStatus,

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { reverseSettlement } from "../../services/settlementsApi";
+import { reverseManualSettlement } from "../../services/reconciliation/manualSettlements.js";
 import "./TransactionTabs.css";
 import "../../pages/dashboard/SettlementPage.css";
 import { Download, Search, X } from "lucide-react";
@@ -7,22 +7,14 @@ import { Download, Search, X } from "lucide-react";
 import TransactionTable from "./TransactionTable";
 
 import {
-
   createManualSettlement,
-
   deleteBankTransaction,
-
   exportTransactionsCsv,
-
   getBankTransactions,
-
   getCompanies,
-
   getFundRequests,
-
   getVaTransactions,
-
-} from "../../services/reconciliationApi";
+} from "../../services/index.js";
 
 import {
   formatCurrency,
@@ -30,12 +22,10 @@ import {
   mapTransactionStatusClass,
   mapTransaction,
   matchesTransactionSearch,
-  SETTLEMENTS_PAGE_LIMIT,
   fetchSettlements,
 } from "./transactionTabs.helpers.js";
 
 export default function TransactionTabs({
-
   companies,
 
   jobId,
@@ -59,12 +49,8 @@ export default function TransactionTabs({
   onSummaryRefresh,
 
   onNotify,
-
 }) {
-
-  const [selectedSource, setSelectedSource] =
-
-    useState("Fund Request");
+  const [selectedSource, setSelectedSource] = useState("Fund Request");
 
   const [activeStatus, setActiveStatus] = useState("Matched");
 
@@ -78,21 +64,15 @@ export default function TransactionTabs({
 
   const [settlementPageSize, setSettlementPageSize] = useState(25);
 
-  useEffect(() => {
-    setSettlementPage(1);
-  }, [settlementPageSize]);
-
   const [settlementTotalPages, setSettlementTotalPages] = useState(0);
 
   const [isLoadingSettlementHistory, setIsLoadingSettlementHistory] =
-
     useState(false);
 
   const [settlementHistoryError, setSettlementHistoryError] = useState("");
   const [reversingSettlementId, setReversingSettlementId] = useState("");
 
   const [transactionPage, setTransactionPage] = useState({
-
     items: [],
 
     total: 0,
@@ -102,15 +82,11 @@ export default function TransactionTabs({
     hasNext: false,
 
     hasPrevious: false,
-
   });
 
-  const [loadedSelection, setLoadedSelection] =
-
-    useState(null);
+  const [loadedSelection, setLoadedSelection] = useState(null);
 
   const [pageSelection, setPageSelection] = useState({
-
     jobId: "",
 
     source: "",
@@ -118,18 +94,13 @@ export default function TransactionTabs({
     status: "",
 
     page: 1,
-
   });
 
   const [pageSize, setPageSize] = useState(25);
 
-  const [isLoadingTransactions, setIsLoadingTransactions] =
+  const [isLoadingTransactions, setIsLoadingTransactions] = useState(false);
 
-    useState(false);
-
-  const [transactionsError, setTransactionsError] =
-
-    useState("");
+  const [transactionsError, setTransactionsError] = useState("");
 
   const [isExporting, setIsExporting] = useState(false);
 
@@ -186,115 +157,85 @@ export default function TransactionTabs({
   // Load unmatched bank transactions (paginated + server-side search)
   useEffect(() => {
     if (!settlementModal || !jobId) return undefined;
+
     let cancelled = false;
-    setIsLoadingBankTxns(true);
-    getBankTransactions(jobId, {
-      status: "NOT_FOUND",
-      page: bankTxnPage,
-      limit: 100,
-      search: debouncedBankTxnSearch,
-    })
-      .then((res) => {
+
+    const loadBankTransactions = async () => {
+      setIsLoadingBankTxns(true);
+
+      try {
+        const res = await getBankTransactions(jobId, {
+          status: "NOT_FOUND",
+          page: bankTxnPage,
+          limit: 100,
+          search: debouncedBankTxnSearch,
+        });
+
         if (cancelled) return;
-        if (Array.isArray(res?.items)) {
-          setUnmatchedBankTxns(res.items);
-        } else {
-          setUnmatchedBankTxns([]);
-        }
-        setBankTxnTotal(
-          typeof res?.total === "number" ? res.total : 0
-        );
+
+        setUnmatchedBankTxns(Array.isArray(res?.items) ? res.items : []);
+
+        setBankTxnTotal(typeof res?.total === "number" ? res.total : 0);
+
         setBankTxnTotalPages(
-          typeof res?.total_pages === "number" ? res.total_pages : 0
+          typeof res?.total_pages === "number" ? res.total_pages : 0,
         );
-      })
-      .catch(() => {
+      } catch {
         if (!cancelled) {
           setUnmatchedBankTxns([]);
           setBankTxnTotal(0);
           setBankTxnTotalPages(0);
         }
-      })
-      .finally(() => {
-        if (!cancelled) setIsLoadingBankTxns(false);
-      });
+      } finally {
+        if (!cancelled) {
+          setIsLoadingBankTxns(false);
+        }
+      }
+    };
+
+    void loadBankTransactions();
+
     return () => {
       cancelled = true;
     };
   }, [jobId, settlementModal, bankTxnPage, debouncedBankTxnSearch]);
 
   const currentPage =
-
     pageSelection.jobId === jobId &&
-
     pageSelection.source === selectedSource &&
-
     pageSelection.status === activeStatus
-
       ? pageSelection.page
-
       : 1;
 
   const isLiveSource =
-
     activeTab === "transactions" &&
-
     (selectedSource === "Fund Request" ||
-
       selectedSource === "VA Transfer" ||
-
       selectedSource === "Account Statement");
 
   const isLoadedSelectionCurrent =
-
     loadedSelection?.jobId === jobId &&
-
     loadedSelection?.source === selectedSource &&
-
     loadedSelection?.status === activeStatus &&
-
     loadedSelection?.page === currentPage &&
-
     loadedSelection?.pageSize === pageSize;
 
   const isLoadingDisplayedData =
-
     isWaitingForSummary ||
-
     isLoadingTransactions ||
-
-    Boolean(
-
-      jobId &&
-
-      isLiveSource &&
-
-      !isLoadedSelectionCurrent,
-
-    );
+    Boolean(jobId && isLiveSource && !isLoadedSelectionCurrent);
 
   useEffect(() => {
-
     const timeoutId = window.setTimeout(() => {
-
-      setDebouncedSearch(
-
-        searchText.trim().toLowerCase(),
-
-      );
-
+      setDebouncedSearch(searchText.trim().toLowerCase());
     }, 350);
 
     return () => window.clearTimeout(timeoutId);
-
   }, [searchText]);
 
   useEffect(() => {
-
     if (activeTab !== "transactions" || !jobId || !isLiveSource) {
-
       return undefined;
-
     }
 
     const controller = new AbortController();
@@ -302,7 +243,6 @@ export default function TransactionTabs({
     let isCurrentRequest = true;
 
     const requestSelection = {
-
       jobId,
 
       source: selectedSource,
@@ -312,13 +252,10 @@ export default function TransactionTabs({
       page: currentPage,
 
       pageSize,
-
     };
 
     const loadTransactions = async () => {
-
       setTransactionPage({
-
         items: [],
 
         total: 0,
@@ -328,7 +265,6 @@ export default function TransactionTabs({
         hasNext: false,
 
         hasPrevious: false,
-
       });
 
       setIsLoadingTransactions(true);
@@ -336,23 +272,18 @@ export default function TransactionTabs({
       setTransactionsError("");
 
       try {
-
         const apiStatus =
-            activeStatus === "Unmatched" ? "NOT_FOUND" : activeStatus.toUpperCase();
+          activeStatus === "Unmatched"
+            ? "NOT_FOUND"
+            : activeStatus.toUpperCase();
 
         const getTransactions =
-
           selectedSource === "Fund Request"
-
             ? getFundRequests
-
             : selectedSource === "VA Transfer"
-
               ? getVaTransactions
-
               : getBankTransactions;
         const response = await getTransactions(jobId, {
-
           status: apiStatus,
 
           page: currentPage,
@@ -361,161 +292,91 @@ export default function TransactionTabs({
 
           search: debouncedSearch,
           signal: controller.signal,
-
         });
 
         console.log("TRANSACTION DATA UPDATED:", {
+          source: selectedSource,
 
-  source: selectedSource,
+          status: apiStatus,
 
-  status: apiStatus,
+          page: currentPage,
 
-  page: currentPage,
+          totalRecords: response.total,
 
-  totalRecords: response.total,
-
-  records: response.items,
-
-});
+          records: response.items,
+        });
 
         if (!Array.isArray(response.items)) {
-
           throw new Error(
-
             "The transactions API returned an invalid item list.",
-
           );
-
         }
 
-        const total = Number(
-
-          response.total ?? response.items.length,
-
-        );
+        const total = Number(response.total ?? response.items.length);
 
         const totalPages = Number(
-
-          response.total_pages ??
-
-            Math.ceil(total / pageSize),
-
+          response.total_pages ?? Math.ceil(total / pageSize),
         );
 
-        if (
-
-          !Number.isFinite(total) ||
-
-          !Number.isFinite(totalPages)
-
-        ) {
-
+        if (!Number.isFinite(total) || !Number.isFinite(totalPages)) {
           throw new Error(
-
             "The transactions API returned invalid pagination details.",
-
           );
-
         }
 
         if (isCurrentRequest) {
-
           setTransactionPage({
-
             items: response.items.map((item) =>
-
               mapTransaction(item, apiStatus),
-
             ),
 
             total,
 
             totalPages,
 
-            hasNext:
+            hasNext: response.has_next === true || currentPage < totalPages,
 
-              response.has_next === true ||
-
-              currentPage < totalPages,
-
-            hasPrevious:
-
-              response.has_previous === true ||
-
-              currentPage > 1,
-
+            hasPrevious: response.has_previous === true || currentPage > 1,
           });
 
           setLoadedSelection(requestSelection);
-
         }
-
       } catch (error) {
-
         if (
-
           isCurrentRequest &&
-
-          !(
-
-            error instanceof Error &&
-
-            error.name === "AbortError"
-
-          )
-
+          !(error instanceof Error && error.name === "AbortError")
         ) {
-
           setTransactionsError(
-
             error instanceof Error
-
               ? error.message
-
               : "Unable to load reconciliation transactions.",
-
           );
 
           onNotify?.(
-
             "error",
 
             error instanceof Error
-
               ? `Could not load transactions: ${error.message}`
-
               : "Unable to load reconciliation transactions.",
-
           );
 
           setLoadedSelection(requestSelection);
-
         }
-
       } finally {
-
         if (isCurrentRequest) {
-
           setIsLoadingTransactions(false);
-
         }
-
       }
-
     };
 
     void loadTransactions();
 
     return () => {
-
       isCurrentRequest = false;
 
       controller.abort();
-
     };
-
   }, [
-
     activeTab,
 
     currentPage,
@@ -535,100 +396,87 @@ export default function TransactionTabs({
     onNotify,
 
     reloadTrigger,
-
   ]);
 
-  const transactions =
-
-    isLiveSource && jobId
-
-      ? transactionPage.items
-
-      : [];
+  const transactions = isLiveSource && jobId ? transactionPage.items : [];
 
   // Each settlement-history tab calls its own API function.*
 
-  
-useEffect(() => {
-  if (
-    activeTab !== "all-settlements" &&
-    activeTab !== "reversed-settlements" &&
-    activeTab !== "manual-settlements"
-  ) {
-    return undefined;
-  }
-
-  if (!jobId) {
-    setSettlementHistory([]);
-    setSettlementHistoryError(
-      "Run a reconciliation to view settlement records."
-    );
-    return undefined;
-  }
-
-  const controller = new AbortController();
-  let isCurrentRequest = true;
-
-  const loadSettlementHistory = async () => {
-    setIsLoadingSettlementHistory(true);
-    setSettlementHistoryError("");
-    setSettlementHistory([]);
-
-    try {
-      const status =
-        activeTab === "all-settlements"
-          ? "all"
-          : activeTab === "reversed-settlements"
-            ? "reversed"
-            : "manual";
-
-      console.log("[settlements] activeTab:", activeTab, "status:", status);
-      const response = await fetchSettlements(
-        jobId,
-        status,
-        settlementPage,
-        settlementPageSize,
-        {
-          signal: controller.signal,
-        },
-      );
-
-      if (!Array.isArray(response?.items)) {
-        throw new Error("Settlement API must return an items array.");
-      }
-
-      if (isCurrentRequest) {
-        setSettlementHistory(response.items);
-        setSettlementTotalPages(
-          Math.max(1, Number(response.total_pages) || 1),
-        );
-      }
-    } catch (error) {
-      if (
-        isCurrentRequest &&
-        !(error instanceof Error && error.name === "AbortError")
-      ) {
-        setSettlementHistoryError(
-          error instanceof Error
-            ? error.message
-            : "Unable to load settlement records.",
-        );
-      }
-    } finally {
-      if (isCurrentRequest) {
-        setIsLoadingSettlementHistory(false);
-      }
+  useEffect(() => {
+    if (
+      activeTab !== "all-settlements" &&
+      activeTab !== "reversed-settlements" &&
+      activeTab !== "manual-settlements"
+    ) {
+      return undefined;
     }
-  };
 
-  void loadSettlementHistory();
+    if (!jobId) {
+      return undefined;
+    }
 
-  return () => {
-    isCurrentRequest = false;
-    controller.abort();
-  };
-}, [activeTab, jobId, settlementPage, settlementPageSize, reloadTrigger]);
+    const controller = new AbortController();
+    let isCurrentRequest = true;
 
+    const loadSettlementHistory = async () => {
+      setIsLoadingSettlementHistory(true);
+      setSettlementHistoryError("");
+      setSettlementHistory([]);
+
+      try {
+        const status =
+          activeTab === "all-settlements"
+            ? "all"
+            : activeTab === "reversed-settlements"
+              ? "reversed"
+              : "manual";
+
+        console.log("[settlements] activeTab:", activeTab, "status:", status);
+        const response = await fetchSettlements(
+          jobId,
+          status,
+          settlementPage,
+          settlementPageSize,
+          {
+            signal: controller.signal,
+          },
+        );
+
+        if (!Array.isArray(response?.items)) {
+          throw new Error("Settlement API must return an items array.");
+        }
+
+        if (isCurrentRequest) {
+          setSettlementHistory(response.items);
+          setSettlementTotalPages(
+            Math.max(1, Number(response.total_pages) || 1),
+          );
+        }
+      } catch (error) {
+        if (
+          isCurrentRequest &&
+          !(error instanceof Error && error.name === "AbortError")
+        ) {
+          setSettlementHistoryError(
+            error instanceof Error
+              ? error.message
+              : "Unable to load settlement records.",
+          );
+        }
+      } finally {
+        if (isCurrentRequest) {
+          setIsLoadingSettlementHistory(false);
+        }
+      }
+    };
+
+    void loadSettlementHistory();
+
+    return () => {
+      isCurrentRequest = false;
+      controller.abort();
+    };
+  }, [activeTab, jobId, settlementPage, settlementPageSize, reloadTrigger]);
 
   // Refresh dashboard/history summary whenever transactions are reloaded
   // (after bank transaction deletion, settlement reversal, or manual settlement)
@@ -649,13 +497,17 @@ useEffect(() => {
 
     setReversingSettlementId(String(settlementId));
     try {
-      await reverseSettlement(settlementId);
-      onNotify?.("success", `Settlement ${settlementId} reversed successfully.`);
+      await reverseManualSettlement(settlementId);
+      onNotify?.(
+        "success",
+        `Settlement ${settlementId} reversed successfully.`,
+      );
       setReloadTrigger((value) => value + 1);
     } catch (error) {
-      const message = error instanceof Error
-        ? error.message
-        : "Unable to reverse settlement.";
+      const message =
+        error instanceof Error
+          ? error.message
+          : "Unable to reverse settlement.";
       onNotify?.("error", `Could not reverse settlement: ${message}`);
     } finally {
       setReversingSettlementId("");
@@ -663,25 +515,17 @@ useEffect(() => {
   };
 
   const filteredTransactions = debouncedSearch
-
     ? transactions.filter((transaction) =>
-
         matchesTransactionSearch(transaction, debouncedSearch),
-
       )
-
     : transactions;
 
   const availableCompanies =
-
     Array.isArray(companies) && companies.length > 0
-
       ? companies
-
       : fetchedCompanies;
 
   useEffect(() => {
-
     if (Array.isArray(companies) && companies.length > 0) return;
 
     let isCurrent = true;
@@ -696,7 +540,8 @@ useEffect(() => {
           if (!isCurrent) return;
           const items = Array.isArray(res?.items) ? res.items : [];
           all = all.concat(items);
-          totalPages = typeof res?.total_pages === "number" ? res.total_pages : 1;
+          totalPages =
+            typeof res?.total_pages === "number" ? res.total_pages : 1;
           page += 1;
         } while (page <= totalPages && isCurrent);
         if (isCurrent) setFetchedCompanies(all);
@@ -708,87 +553,49 @@ useEffect(() => {
     loadAllCompanies();
 
     return () => {
-
       isCurrent = false;
-
     };
-
   }, [companies]);
 
   const isSearchPending =
-
     Boolean(jobId && isLiveSource) &&
-
     searchText.trim().toLowerCase() !== debouncedSearch;
 
   const transactionCount =
-
-    isLiveSource && jobId
-
-      ? transactionPage.total
-
-      : transactions.length;
+    isLiveSource && jobId ? transactionPage.total : transactions.length;
 
   const displayedCount = debouncedSearch
-
     ? filteredTransactions.length
-
     : transactionCount;
 
   const isLoadingTransactionsOrSearch =
-
     isLoadingDisplayedData || isSearchPending;
 
-  const transactionCountTone =
-
-    isLoadingTransactionsOrSearch
-
-      ? "loading"
-
-      : displayedCount > 0
-
-        ? "success"
-
-        : "danger";
+  const transactionCountTone = isLoadingTransactionsOrSearch
+    ? "loading"
+    : displayedCount > 0
+      ? "success"
+      : "danger";
 
   const transactionCountLabel = isWaitingForSummary
-
     ? "Waiting for reconciliation..."
-
     : isLoadingTransactionsOrSearch
-
       ? "Loading transactions..."
-
       : isSearchPending
-
         ? "Updating search..."
-
         : debouncedSearch
-
           ? `${filteredTransactions.length} matching ${
-
-              filteredTransactions.length === 1
-
-                ? "transaction"
-
-                : "transactions"
-
+              filteredTransactions.length === 1 ? "transaction" : "transactions"
             } on this page`
-
           : transactionCount === 0
-
             ? "0 transactions"
-
             : `${(currentPage - 1) * pageSize + 1}–${Math.min(
-
                 currentPage * pageSize,
 
                 transactionCount,
-
               )} of ${transactionCount} transactions`;
 
   const selectTab = (source, status) => {
-
     setActiveTab("transactions");
 
     setSelectedSource(source);
@@ -800,7 +607,6 @@ useEffect(() => {
     setDebouncedSearch("");
 
     setPageSelection({
-
       jobId,
 
       source,
@@ -808,13 +614,10 @@ useEffect(() => {
       status,
 
       page: 1,
-
     });
-
   };
 
   const selectSettlementTab = (tab) => {
-
     setActiveTab(tab);
 
     setSettlementModal(null);
@@ -830,11 +633,9 @@ useEffect(() => {
     setSettlementHistoryError("");
 
     setSettlementTotalPages(0);
-
   };
 
   const closeSettlementModal = () => {
-
     if (isSubmittingSettlement) return;
 
     setSettlementModal(null);
@@ -850,61 +651,40 @@ useEffect(() => {
     setIsSubmittingSettlement(false);
 
     setIsBankSuggestionsOpen(false);
-
   };
 
   const handleSettle = (transaction) => {
-
     if (selectedSource === "Account Statement") {
-
       onNotify?.(
-
         "info",
 
         "Manual settlement is only supported for Fund Request and VA Transfer.",
-
       );
 
       return;
-
     }
 
     const sourceTxnId = String(
-
       transaction.sourceTransactionId ??
-
-      transaction.rawItem?.source_transaction_id ??
-
-      transaction.txnId ??
-
-      ""
-
+        transaction.rawItem?.source_transaction_id ??
+        transaction.txnId ??
+        "",
     ).trim();
 
     if (!sourceTxnId) {
-
       onNotify?.(
-
         "error",
 
         "Primary transaction ID is missing for this record.",
-
       );
 
       return;
-
     }
 
     const primaryType =
-
-      selectedSource === "VA Transfer"
-
-        ? "va_transaction"
-
-        : "fund_request";
+      selectedSource === "VA Transfer" ? "va_transaction" : "fund_request";
 
     setSettlementModal({
-
       transaction,
 
       primaryId: sourceTxnId,
@@ -914,33 +694,21 @@ useEffect(() => {
       primaryTypeLabel: selectedSource,
 
       amount:
-
         transaction.fundReqAmount ??
-
         transaction.accountAmount ??
-
         transaction.amount,
 
       reference:
-
         transaction.refNum ||
-
         transaction.accountUtr ||
-
         transaction.accountRefNumber ||
-
         "—",
-
     });
 
     setModalCompanyId(
-
       availableCompanies.length === 1
-
-        ? (availableCompanies[0].company_id || availableCompanies[0].id)
-
-        : ""
-
+        ? availableCompanies[0].company_id || availableCompanies[0].id
+        : "",
     );
 
     setModalBankTxnId("");
@@ -966,158 +734,127 @@ useEffect(() => {
     setBankTxnTotal(0);
 
     setBankTxnTotalPages(0);
-
   };
-  
-const handleDeleteBankTransaction = async (jobId, bankTransactionId) => {
-  console.log("M",jobId, bankTransactionId);
-  if (!jobId || !bankTransactionId) {
-    alert("Job ID or Bank Transaction ID is missing.");
-    return;
-  }
 
-  const confirmed = window.confirm(
-    `Are you sure you want to delete bank transaction ${bankTransactionId}?`
-  );
+  const handleDeleteBankTransaction = async (jobId, bankTransactionId) => {
+    console.log("M", jobId, bankTransactionId);
+    if (!jobId || !bankTransactionId) {
+      alert("Job ID or Bank Transaction ID is missing.");
+      return;
+    }
 
-  if (!confirmed) return;
-
-  try {
-    await deleteBankTransaction(jobId, bankTransactionId);
-
-    setTransactionPage((prev) => ({
-      ...prev,
-      items: prev.items.filter(
-        (t) =>
-          String(t.bankTransactionId) !== String(bankTransactionId) &&
-          String(t.sourceTransactionId) !== String(bankTransactionId)
-      ),
-    }));
-
-    onNotify?.(
-      "success",
-      `Bank transaction ${bankTransactionId} deleted successfully.`
+    const confirmed = window.confirm(
+      `Are you sure you want to delete bank transaction ${bankTransactionId}?`,
     );
-    setReloadTrigger((v) => v + 1);
-  } catch (error) {
-    console.error("Delete failed:", error);
-    alert("Failed to delete bank transaction.");
-    return;
-  }
-};
+
+    if (!confirmed) return;
+
+    try {
+      await deleteBankTransaction(jobId, bankTransactionId);
+
+      setTransactionPage((prev) => ({
+        ...prev,
+        items: prev.items.filter(
+          (t) =>
+            String(t.bankTransactionId) !== String(bankTransactionId) &&
+            String(t.sourceTransactionId) !== String(bankTransactionId),
+        ),
+      }));
+
+      onNotify?.(
+        "success",
+        `Bank transaction ${bankTransactionId} deleted successfully.`,
+      );
+      setReloadTrigger((v) => v + 1);
+    } catch (error) {
+      console.error("Delete failed:", error);
+      alert("Failed to delete bank transaction.");
+      return;
+    }
+  };
 
   const handleConfirmSettlement = async (event) => {
+    event?.preventDefault();
 
-  event?.preventDefault();
-
-  if (isSubmittingSettlement || !settlementModal || !jobId) {
-
-    return;
-
-  }
-
-  setModalError("");
-
-  if (!modalCompanyId) {
-
-    setModalError("Please select a settlement company.");
-
-    return;
-
-  }
-
-  const trimmedBankTxnId = modalBankTxnId.trim();
-
-  if (!trimmedBankTxnId) {
-
-    setModalError("Bank Transaction ID is required.");
-
-    return;
-
-  }
-
-  if (!settlementModal.primaryId) {
-
-    setModalError("Primary transaction ID is missing for this record.");
-
-    return;
-
-  }
-
-  const payload = {
-
-    primary: {
-
-      transaction_type: settlementModal.primaryType,
-
-      transaction_id: settlementModal.primaryId,
-
-    },
-
-    company_id: modalCompanyId,
-
-    counterpart: {
-
-      transaction_type: "bank",
-
-      transaction_id: trimmedBankTxnId,
-
-    },
-
-    remarks: modalRemarks.trim(),
-
-  };
-
-  setIsSubmittingSettlement(true);
-
-  try {
-
-    await createManualSettlement(jobId, payload);
-
-    onNotify?.(
-
-      "success",
-
-      `Transaction ${settlementModal.primaryId} settled successfully.`
-
-    );
-
-    setSettlementModal(null);
+    if (isSubmittingSettlement || !settlementModal || !jobId) {
+      return;
+    }
 
     setModalError("");
 
-    setModalCompanyId("");
+    if (!modalCompanyId) {
+      setModalError("Please select a settlement company.");
 
-    setModalBankTxnId("");
+      return;
+    }
 
-    setModalRemarks("");
+    const trimmedBankTxnId = modalBankTxnId.trim();
 
-    setReloadTrigger((v) => v + 1);
+    if (!trimmedBankTxnId) {
+      setModalError("Bank Transaction ID is required.");
 
-  } catch (err) {
+      return;
+    }
 
-    const errorMessage =
+    if (!settlementModal.primaryId) {
+      setModalError("Primary transaction ID is missing for this record.");
 
-      err instanceof Error
+      return;
+    }
 
-        ? err.message
+    const payload = {
+      primary: {
+        transaction_type: settlementModal.primaryType,
 
-        : "Failed to settle transaction.";
+        transaction_id: settlementModal.primaryId,
+      },
 
-    setModalError(errorMessage);
+      company_id: modalCompanyId,
 
-    onNotify?.("error", `Settlement failed: ${errorMessage}`);
+      counterpart: {
+        transaction_type: "bank",
 
-  } finally {
+        transaction_id: trimmedBankTxnId,
+      },
 
-    setIsSubmittingSettlement(false);
+      remarks: modalRemarks.trim(),
+    };
 
-  }
+    setIsSubmittingSettlement(true);
 
-};
+    try {
+      await createManualSettlement(jobId, payload);
+
+      onNotify?.(
+        "success",
+
+        `Transaction ${settlementModal.primaryId} settled successfully.`,
+      );
+
+      setSettlementModal(null);
+
+      setModalError("");
+
+      setModalCompanyId("");
+
+      setModalBankTxnId("");
+
+      setModalRemarks("");
+
+      setReloadTrigger((v) => v + 1);
+    } catch (err) {
+      const errorMessage =
+        err instanceof Error ? err.message : "Failed to settle transaction.";
+
+      setModalError(errorMessage);
+
+      onNotify?.("error", `Settlement failed: ${errorMessage}`);
+    } finally {
+      setIsSubmittingSettlement(false);
+    }
+  };
 
   const exportCSV = async () => {
-
     if (!jobId || isExporting) return;
 
     setIsExporting(true);
@@ -1125,18 +862,14 @@ const handleDeleteBankTransaction = async (jobId, bankTransactionId) => {
     setExportError("");
 
     try {
+      const { blob, filename } = await exportTransactionsCsv(jobId, {
+        source: selectedSource,
 
-      const { blob, filename } =
-
-        await exportTransactionsCsv(jobId, {
-
-          source: selectedSource,
-
-          status:
-
-            activeStatus === "Unmatched" ? "NOT_FOUND" : activeStatus.toUpperCase(),
-
-        });
+        status:
+          activeStatus === "Unmatched"
+            ? "NOT_FOUND"
+            : activeStatus.toUpperCase(),
+      });
 
       onNotify?.("success", "Transaction CSV downloaded.");
 
@@ -1155,46 +888,31 @@ const handleDeleteBankTransaction = async (jobId, bankTransactionId) => {
       link.remove();
 
       window.setTimeout(
-
         () => URL.revokeObjectURL(url),
 
         1000,
-
       );
-
     } catch (error) {
-
       const message =
-
         error instanceof Error
-
           ? error.message
-
           : "Unable to export transactions.";
 
       setExportError(message);
 
       onNotify?.(
-
         "error",
 
         `Could not export transactions: ${message}`,
-
       );
-
     } finally {
-
       setIsExporting(false);
-
     }
-
   };
 
-  const normalizedStatus = String(
-
-    summaryStatus ?? "",
-
-  ).trim().toUpperCase();
+  const normalizedStatus = String(summaryStatus ?? "")
+    .trim()
+    .toUpperCase();
 
   const isPending = normalizedStatus === "PENDING";
 
@@ -1205,71 +923,38 @@ const handleDeleteBankTransaction = async (jobId, bankTransactionId) => {
   const isFailed = normalizedStatus === "FAILED";
 
   const currentStatusMessage =
-
     jobStatusMessage ||
-
     (isPending
-
       ? "Waiting for reconciliation processing..."
-
       : isSaving
-
         ? "Saving reconciliation records..."
-
         : isCompleted
-
           ? "Reconciliation completed successfully."
-
           : isFailed
-
             ? "Reconciliation failed."
-
             : "No reconciliation status available.");
 
-  const statusTone = isCompleted
+  const statusTone = isCompleted ? "success" : isFailed ? "danger" : "neutral";
 
-    ? "success"
-
-    : isFailed
-
-      ? "danger"
-
-      : "neutral";
-
-  const showRetryButton =
-
-    isFailed && canRetrySummary;
+  const showRetryButton = isFailed && canRetrySummary;
 
   const showRetryBlockedMessage =
-
-    isFailed &&
-
-    !canRetrySummary &&
-
-    retryBlockedMessage;
+    isFailed && !canRetrySummary && retryBlockedMessage;
 
   const connectionMessage = {
-
     connecting: "Connecting to live status...",
 
     connected: "Live status connected",
 
-    reconnecting:
+    reconnecting: "Connection lost. Reconnecting automatically...",
 
-      "Connection lost. Reconnecting automatically...",
-
-    disconnected:
-
-      "Live status disconnected. Reconnection stopped.",
+    disconnected: "Live status disconnected. Reconnection stopped.",
 
     "protocol-error":
-
       "Received an invalid status update. Waiting for the next event...",
-
   }[statusConnectionState];
 
   const filteredBankTxns = unmatchedBankTxns.filter((bt) => {
-
     const q = modalBankTxnId.trim().toLowerCase();
 
     if (!q) return true;
@@ -1281,9 +966,7 @@ const handleDeleteBankTransaction = async (jobId, bankTransactionId) => {
     const ref = String(bt.bank_reference ?? "").toLowerCase();
 
     const extRef = Array.isArray(bt.bank_extracted_references)
-
       ? bt.bank_extracted_references.join(" ").toLowerCase()
-
       : "";
 
     const narr = String(bt.bank_narration ?? "").toLowerCase();
@@ -1291,234 +974,122 @@ const handleDeleteBankTransaction = async (jobId, bankTransactionId) => {
     const bankName = String(bt.bank_name ?? "").toLowerCase();
 
     return (
-
       bId.includes(q) ||
-
       amount.includes(q) ||
-
       ref.includes(q) ||
-
       extRef.includes(q) ||
-
       narr.includes(q) ||
-
       bankName.includes(q)
-
     );
-
   });
 
   const selectedBankTxn =
     unmatchedBankTxns.find(
-
       (bt) =>
-
         bt.bank_transaction_id != null &&
-
-        String(bt.bank_transaction_id).trim() === modalBankTxnId.trim()
-
+        String(bt.bank_transaction_id).trim() === modalBankTxnId.trim(),
     ) || selectedBankTxnObj;
 
   return (
-
     <section className="transactions-card">
-
       <div className="section-heading table-title">
-
         <div>
-
           <h3>Transaction Records</h3>
 
           <p>View source-wise transaction details</p>
-
         </div>
 
         <div className="records-toolbar-actions">
-
           <div
-
             className="reconciliation-status-bar"
-
             role="status"
-
             aria-live="polite"
-
           >
-
             <span
-
               className={`reconciliation-status-pill reconciliation-status-${statusTone}`}
-
             >
-
               {normalizedStatus || "READY"}
-
             </span>
 
             <span className="reconciliation-status-message">
-
               {currentStatusMessage}
-
             </span>
 
-            {connectionMessage &&
+            {connectionMessage && !isCompleted && !isFailed && (
+              <span
+                className={`reconciliation-connection reconciliation-connection-${statusConnectionState}`}
+              >
+                <span className="reconciliation-connection-indicator" />
 
-              !isCompleted &&
-
-              !isFailed && (
-
-                <span
-
-                  className={`reconciliation-connection reconciliation-connection-${statusConnectionState}`}
-
-                >
-
-                  <span className="reconciliation-connection-indicator" />
-
-                  {connectionMessage}
-
-                </span>
-
-              )}
+                {connectionMessage}
+              </span>
+            )}
 
             {showRetryBlockedMessage && (
-
               <span className="reconciliation-status-note">
-
                 {retryBlockedMessage}
-
               </span>
-
             )}
 
             {showRetryButton && (
-
               <button
-
                 className="retry-summary-btn"
-
                 type="button"
-
                 onClick={onRetrySummary}
-
                 disabled={isRetryingSummary}
-
               >
-
-                {isRetryingSummary
-
-                  ? "Retrying..."
-
-                  : "Retry"}
-
+                {isRetryingSummary ? "Retrying..." : "Retry"}
               </button>
-
             )}
-
           </div>
 
-{activeTab === "transactions" && (
+          {activeTab === "transactions" && (
+            <button
+              className="export-btn"
+              type="button"
+              onClick={exportCSV}
+              disabled={!jobId || isWaitingForSummary || isExporting}
+              aria-busy={isExporting}
+            >
+              <Download size={16} />
 
-          <button
-
-            className="export-btn"
-
-            type="button"
-
-            onClick={exportCSV}
-
-            disabled={
-
-              !jobId ||
-
-              isWaitingForSummary ||
-
-              isExporting
-
-            }
-
-            aria-busy={isExporting}
-
-          >
-
-            <Download size={16} />
-
-            {isExporting ? "Exporting..." : "Export CSV"}
-
-          </button>
-
+              {isExporting ? "Exporting..." : "Export CSV"}
+            </button>
           )}
-
         </div>
-
       </div>
 
       {exportError && activeTab === "transactions" && (
-
         <p className="upload-submit-error" role="alert">
-
           Could not export transactions: {exportError}
-
         </p>
-
       )}
 
       <div className="transaction-tabs">
-
         <button
-
           className={
-
             activeTab === "transactions" &&
-
             selectedSource === "Fund Request" &&
-
             activeStatus === "Matched"
-
               ? "tab active"
-
               : "tab"
-
           }
-
-          onClick={() =>
-
-            selectTab("Fund Request", "Matched")
-
-          }
-
+          onClick={() => selectTab("Fund Request", "Matched")}
         >
-
           Fund Request Matched
-
         </button>
 
         <button
-
           className={
-
             activeTab === "transactions" &&
-
             selectedSource === "Fund Request" &&
-
             activeStatus === "Unmatched"
-
               ? "tab active"
-
               : "tab"
-
           }
-
-          onClick={() =>
-
-            selectTab("Fund Request", "Unmatched")
-
-          }
-
+          onClick={() => selectTab("Fund Request", "Unmatched")}
         >
-
           Fund Request Unmatched
-
         </button>
         <button
           className={
@@ -1534,561 +1105,311 @@ const handleDeleteBankTransaction = async (jobId, bankTransactionId) => {
         </button>
 
         <button
-
           className={
-
             activeTab === "transactions" &&
-
             selectedSource === "VA Transfer" &&
-
             activeStatus === "Matched"
-
               ? "tab active"
-
               : "tab"
-
           }
-
-          onClick={() =>
-
-            selectTab("VA Transfer", "Matched")
-
-          }
-
+          onClick={() => selectTab("VA Transfer", "Matched")}
         >
-
           VA Transfer Matched
-
         </button>
 
         <button
-
           className={
-
             activeTab === "transactions" &&
-
             selectedSource === "VA Transfer" &&
-
             activeStatus === "Unmatched"
-
               ? "tab active"
-
               : "tab"
-
           }
-
-          onClick={() =>
-
-            selectTab("VA Transfer", "Unmatched")
-
-          }
-
+          onClick={() => selectTab("VA Transfer", "Unmatched")}
         >
-
           VA Transfer Unmatched
-
         </button>
 
         <button
-
           className={
-
             activeTab === "transactions" &&
-
             selectedSource === "Account Statement" &&
-
             activeStatus === "Matched"
-
               ? "tab active"
-
               : "tab"
-
           }
-
-          onClick={() =>
-
-            selectTab("Account Statement", "Matched")
-
-          }
-
+          onClick={() => selectTab("Account Statement", "Matched")}
         >
-
           Account Statement Matched
-
         </button>
 
         <button
-
           className={
-
             activeTab === "transactions" &&
-
             selectedSource === "Account Statement" &&
-
             activeStatus === "Unmatched"
-
               ? "tab active"
-
               : "tab"
-
           }
-
-          onClick={() =>
-
-            selectTab("Account Statement", "Unmatched")
-
-          }
-
+          onClick={() => selectTab("Account Statement", "Unmatched")}
         >
-
           Account Statement Unmatched
-
         </button>
 
-         <button
-
+        <button
           type="button"
-
-          className={
-
-            activeTab === "all-settlements" ? "tab active" : "tab"
-
-          }
-
+          className={activeTab === "all-settlements" ? "tab active" : "tab"}
           onClick={() => selectSettlementTab("all-settlements")}
-
         >
-
           All Settlements
-
         </button>
 
-        
-
-       
-
         <button
-
           type="button"
-
           className={
-
             activeTab === "reversed-settlements" ? "tab active" : "tab"
-
           }
-
           onClick={() => selectSettlementTab("reversed-settlements")}
-
         >
-
           Reversed Settlements
-
         </button>
 
         <button
-
           type="button"
-
-          className={
-
-            activeTab === "manual-settlements" ? "tab active" : "tab"
-
-          }
-
+          className={activeTab === "manual-settlements" ? "tab active" : "tab"}
           onClick={() => selectSettlementTab("manual-settlements")}
-
         >
-
           Manual Settlements
-
         </button>
-
       </div>
 
       {activeTab === "transactions" ? (
-
         <>
-
-      <div className="transaction-search-row">
-
-        <div className="transaction-search-control">
-
-          <Search size={17} aria-hidden="true" />
-
-          <label
-
-            className="visually-hidden"
-
-            htmlFor="transaction-search"
-
-          >
-
-            Search transaction records on this page
-
-          </label>
-
-          <input
-
-            id="transaction-search"
-
-            type="text"
-
-            inputMode="search"
-
-            value={searchText}
-
-            onChange={(event) =>
-
-              setSearchText(event.target.value)
-
-            }
-
-            placeholder="Search ID, reference, amount, user, bank..."
-
-            aria-describedby="transaction-search-hint"
-
-            aria-controls="transaction-records-table"
-
-            autoComplete="off"
-
-          />
-
-          {searchText && (
-
-            <button
-
-              className="transaction-search-clear"
-
-              type="button"
-
-              onClick={() => setSearchText("")}
-
-              aria-label="Clear transaction search"
-
-            >
-
-              <X size={16} aria-hidden="true" />
-
-            </button>
-
-          )}
-
-        </div>
-
-        <p
-
-          className="transaction-search-hint"
-
-          id="transaction-search-hint"
-
-        >
-
-          Search the loaded page by ID, reference, amount, name, bank, or status.
-
-        </p>
-
-      </div>
-
-      <div className="transaction-table-meta">
-
-        <span
-
-          className={`transaction-count transaction-count-${transactionCountTone}`}
-
-          aria-live="polite"
-
-          aria-atomic="true"
-
-        >
-
-          {transactionCountLabel}
-
-        </span>
-
-        <span>Scroll horizontally to view all fields</span>
-
-      </div>
-
-      {isLiveSource &&
-
-        !jobId &&
-
-        !isWaitingForSummary && (
-
-          <p className="session-note">
-
-            Run a reconciliation to view transactions.
-
-          </p>
-
-        )}
-
-      {isLiveSource && transactionsError && (
-
-        <p className="upload-submit-error" role="alert">
-
-          Could not load transactions: {transactionsError}
-
-        </p>
-
-      )}
-
-      <TransactionTable
-
-        id="transaction-records-table"
-
-        transactions={filteredTransactions}
-
-        isLoading={isLoadingTransactionsOrSearch}
-
-        emptyMessage={
-
-          debouncedSearch
-
-            ? `No transaction found for "${searchText.trim()}".`
-
-            : "No transaction found"
-
-        }
-
-        isSettlementDisabled={selectedSource === "Account Statement"}
-
-        onSettle={handleSettle}
-        onDelete={handleDeleteBankTransaction}
-        jobId={jobId}
-
-      />
-
-      {isLiveSource && jobId && (
-
-        <div className="transaction-pagination">
-
-          <label>
-
-            Rows per page
-
-            <select
-
-              value={pageSize}
-
-              disabled={isLoadingTransactionsOrSearch}
-
-              onChange={(event) => {
-
-                const nextPageSize = Number(
-
-                  event.target.value,
-
-                );
-
-                setPageSize(nextPageSize);
-
-                setPageSelection({
-
-                  jobId,
-
-                  source: selectedSource,
-
-                  status: activeStatus,
-
-                  page: 1,
-
-                });
-
-              }}
-
-            >
-
-              {[10, 25, 50, 100].map((size) => (
-
-                <option key={size} value={size}>
-
-                  {size}
-
-                </option>
-
-              ))}
-
-            </select>
-
-          </label>
-
-          <div className="transaction-pagination-controls">
-
-            <span>
-
-              Page {currentPage} of{" "}
-
-              {Math.max(transactionPage.totalPages, 1)}
-
-            </span>
-
-            <button
-
-              type="button"
-
-              disabled={
-
-                !transactionPage.hasPrevious ||
-
-                isLoadingTransactionsOrSearch
-
-              }
-
-              onClick={() =>
-
-                setPageSelection({
-
-                  jobId,
-
-                  source: selectedSource,
-
-                  status: activeStatus,
-
-                  page: currentPage - 1,
-
-                })
-
-              }
-
-            >
-
-              Previous
-
-            </button>
-
-            <button
-
-              type="button"
-
-              disabled={
-
-                !transactionPage.hasNext ||
-
-                isLoadingTransactionsOrSearch
-
-              }
-
-              onClick={() =>
-
-                setPageSelection({
-
-                  jobId,
-
-                  source: selectedSource,
-
-                  status: activeStatus,
-
-                  page: currentPage + 1,
-
-                })
-
-              }
-
-            >
-
-              Next
-
-            </button>
-
+          <div className="transaction-search-row">
+            <div className="transaction-search-control">
+              <Search size={17} aria-hidden="true" />
+
+              <label className="visually-hidden" htmlFor="transaction-search">
+                Search transaction records on this page
+              </label>
+
+              <input
+                id="transaction-search"
+                type="text"
+                inputMode="search"
+                value={searchText}
+                onChange={(event) => setSearchText(event.target.value)}
+                placeholder="Search ID, reference, amount, user, bank..."
+                aria-describedby="transaction-search-hint"
+                aria-controls="transaction-records-table"
+                autoComplete="off"
+              />
+
+              {searchText && (
+                <button
+                  className="transaction-search-clear"
+                  type="button"
+                  onClick={() => setSearchText("")}
+                  aria-label="Clear transaction search"
+                >
+                  <X size={16} aria-hidden="true" />
+                </button>
+              )}
+            </div>
+
+            <p className="transaction-search-hint" id="transaction-search-hint">
+              Search the loaded page by ID, reference, amount, name, bank, or
+              status.
+            </p>
           </div>
-
-        </div>
-
-      )}
-
-        </>
-
-      ) : (
-
-        <div className="settlement-history-panel">
 
           <div className="transaction-table-meta">
+            <span
+              className={`transaction-count transaction-count-${transactionCountTone}`}
+              aria-live="polite"
+              aria-atomic="true"
+            >
+              {transactionCountLabel}
+            </span>
 
+            <span>Scroll horizontally to view all fields</span>
+          </div>
+
+          {isLiveSource && !jobId && !isWaitingForSummary && (
+            <p className="session-note">
+              Run a reconciliation to view transactions.
+            </p>
+          )}
+
+          {isLiveSource && transactionsError && (
+            <p className="upload-submit-error" role="alert">
+              Could not load transactions: {transactionsError}
+            </p>
+          )}
+
+          <TransactionTable
+            id="transaction-records-table"
+            transactions={filteredTransactions}
+            isLoading={isLoadingTransactionsOrSearch}
+            emptyMessage={
+              debouncedSearch
+                ? `No transaction found for "${searchText.trim()}".`
+                : "No transaction found"
+            }
+            isSettlementDisabled={selectedSource === "Account Statement"}
+            onSettle={handleSettle}
+            onDelete={handleDeleteBankTransaction}
+            jobId={jobId}
+          />
+
+          {isLiveSource && jobId && (
+            <div className="transaction-pagination">
+              <label>
+                Rows per page
+                <select
+                  value={pageSize}
+                  disabled={isLoadingTransactionsOrSearch}
+                  onChange={(event) => {
+                    const nextPageSize = Number(event.target.value);
+
+                    setPageSize(nextPageSize);
+
+                    setPageSelection({
+                      jobId,
+
+                      source: selectedSource,
+
+                      status: activeStatus,
+
+                      page: 1,
+                    });
+                  }}
+                >
+                  {[10, 25, 50, 100].map((size) => (
+                    <option key={size} value={size}>
+                      {size}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <div className="transaction-pagination-controls">
+                <span>
+                  Page {currentPage} of{" "}
+                  {Math.max(transactionPage.totalPages, 1)}
+                </span>
+
+                <button
+                  type="button"
+                  disabled={
+                    !transactionPage.hasPrevious ||
+                    isLoadingTransactionsOrSearch
+                  }
+                  onClick={() =>
+                    setPageSelection({
+                      jobId,
+
+                      source: selectedSource,
+
+                      status: activeStatus,
+
+                      page: currentPage - 1,
+                    })
+                  }
+                >
+                  Previous
+                </button>
+
+                <button
+                  type="button"
+                  disabled={
+                    !transactionPage.hasNext || isLoadingTransactionsOrSearch
+                  }
+                  onClick={() =>
+                    setPageSelection({
+                      jobId,
+
+                      source: selectedSource,
+
+                      status: activeStatus,
+
+                      page: currentPage + 1,
+                    })
+                  }
+                >
+                  Next
+                </button>
+              </div>
+            </div>
+          )}
+        </>
+      ) : (
+        <div className="settlement-history-panel">
+          <div className="transaction-table-meta">
             <span className="transaction-count transaction-count-neutral">
-
               {activeTab === "all-settlements"
-
                 ? "All Settlements"
-
                 : activeTab === "reversed-settlements"
-
                   ? "Reversed Settlements"
-
-                  : (
-
-                    activeTab === "manual-settlements" && settlementHistory.length > 0
-
-                      ? `Manual Settlements (${settlementHistory.length})`
-
-                      : "Manual Settlements"
-
-                  )}
-
+                  : activeTab === "manual-settlements" &&
+                      settlementHistory.length > 0
+                    ? `Manual Settlements (${settlementHistory.length})`
+                    : "Manual Settlements"}
             </span>
 
             <span>
-
               {isLoadingSettlementHistory
-
                 ? "Loading records..."
-
                 : `${settlementHistory.length} records`}
-
             </span>
-
           </div>
 
-          {settlementHistoryError ? (
-
-            <p className="session-note" role="alert">
-
-              {settlementHistoryError}
-
-            </p>
-
-          ) : isLoadingSettlementHistory ? (
-
-            <p className="session-note" role="status">
-
-              Loading settlement records...
-
-            </p>
-
-          ) : settlementHistory.length === 0 ? (
-
+          {!jobId ? (
             <p className="session-note">
-
-              No settlement records found for this tab.
-
+              Run a reconciliation to view settlement records.
             </p>
-
+          ) : settlementHistoryError ? (
+            <p className="session-note" role="alert">
+              {settlementHistoryError}
+            </p>
+          ) : isLoadingSettlementHistory ? (
+            <p className="session-note" role="status">
+              Loading settlement records...
+            </p>
+          ) : settlementHistory.length === 0 ? (
+            <p className="session-note">
+              No settlement records found for this tab.
+            </p>
           ) : (
-
             <div className="table-responsive">
-
               <table className="data-table">
-
                 <thead>
-
                   <tr>
+                    <th className="transaction-group-header" colSpan={10}>
+                      Source Transaction Details
+                    </th>
 
-                    <th className="transaction-group-header" colSpan={10}>Source Transaction Details</th>
+                    <th className="transaction-group-header" colSpan={8}>
+                      ACSMT Statement Details
+                    </th>
 
-                    <th className="transaction-group-header" colSpan={8}>ACSMT Statement Details</th>
+                    <th className="transaction-group-header" colSpan={6}>
+                      Match Checks
+                    </th>
 
-                    <th className="transaction-group-header" colSpan={6}>Match Checks</th>
+                    <th className="transaction-group-header" colSpan={3}>
+                      Settlement Details
+                    </th>
 
-                    <th className="transaction-group-header" colSpan={3}>Settlement Details</th>
-
-                    {(activeTab === "all-settlements" || activeTab === "manual-settlements") && (
-                      <th className="transaction-group-header" colSpan={1}>Action</th>
+                    {(activeTab === "all-settlements" ||
+                      activeTab === "manual-settlements") && (
+                      <th className="transaction-group-header" colSpan={1}>
+                        Action
+                      </th>
                     )}
-
                   </tr>
 
                   <tr>
-
                     <th>Transaction ID</th>
 
                     <th>Row Number</th>
@@ -2143,25 +1464,32 @@ const handleDeleteBankTransaction = async (jobId, bankTransactionId) => {
 
                     <th>Settled At</th>
 
-                    {(activeTab === "all-settlements" || activeTab === "manual-settlements") && <th>Action</th>}
-
+                    {(activeTab === "all-settlements" ||
+                      activeTab === "manual-settlements") && <th>Action</th>}
                   </tr>
-
                 </thead>
 
                 <tbody>
-
                   {settlementHistory.map((record, index) => (
-
-                    <tr key={record.settlement_id || record.id || record["Transaction ID"] || index}>
-
-                      <td className="transaction-id">{record["Transaction ID"] ?? "—"}</td>
+                    <tr
+                      key={
+                        record.settlement_id ||
+                        record.id ||
+                        record["Transaction ID"] ||
+                        index
+                      }
+                    >
+                      <td className="transaction-id">
+                        {record["Transaction ID"] ?? "—"}
+                      </td>
 
                       <td>{record["Row Number"] ?? "—"}</td>
 
                       <td>{record["Reference Number"] ?? "—"}</td>
 
-                      <td className="transaction-amount">{record["Source Amount"] ?? "—"}</td>
+                      <td className="transaction-amount">
+                        {record["Source Amount"] ?? "—"}
+                      </td>
 
                       <td>{record["Source User"] ?? "—"}</td>
 
@@ -2192,31 +1520,41 @@ const handleDeleteBankTransaction = async (jobId, bankTransactionId) => {
                       <td>{record["ACSMT Narration"] ?? "—"}</td>
 
                       <td>
-                        <span className={`transaction-status ${mapTransactionStatusClass(record["Reference Status"])}`}>
+                        <span
+                          className={`transaction-status ${mapTransactionStatusClass(record["Reference Status"])}`}
+                        >
                           {record["Reference Status"] ?? "—"}
                         </span>
                       </td>
 
                       <td>
-                        <span className={`transaction-status ${mapTransactionStatusClass(record["Amount Status"])}`}>
+                        <span
+                          className={`transaction-status ${mapTransactionStatusClass(record["Amount Status"])}`}
+                        >
                           {record["Amount Status"] ?? "—"}
                         </span>
                       </td>
 
                       <td>
-                        <span className={`transaction-status ${mapTransactionStatusClass(record["User Status"])}`}>
+                        <span
+                          className={`transaction-status ${mapTransactionStatusClass(record["User Status"])}`}
+                        >
                           {record["User Status"] ?? "—"}
                         </span>
                       </td>
 
                       <td>
-                        <span className={`transaction-status ${mapTransactionStatusClass(record["Date Status"])}`}>
+                        <span
+                          className={`transaction-status ${mapTransactionStatusClass(record["Date Status"])}`}
+                        >
                           {record["Date Status"] ?? "—"}
                         </span>
                       </td>
 
                       <td>
-                        <span className={`transaction-status ${mapTransactionStatusClass(record["Final Status"])}`}>
+                        <span
+                          className={`transaction-status ${mapTransactionStatusClass(record["Final Status"])}`}
+                        >
                           {record["Final Status"] ?? "—"}
                         </span>
                       </td>
@@ -2235,7 +1573,9 @@ const handleDeleteBankTransaction = async (jobId, bankTransactionId) => {
                         <td>
                           {record.settled_by == null ||
                           String(record.settled_by).trim() === "" ? (
-                            <span className="status-badge status-badge-reversed">—</span>
+                            <span className="status-badge status-badge-reversed">
+                              —
+                            </span>
                           ) : (
                             <button
                               type="button"
@@ -2243,28 +1583,21 @@ const handleDeleteBankTransaction = async (jobId, bankTransactionId) => {
                               disabled={Boolean(reversingSettlementId)}
                               onClick={() => handleReverseSettlement(record)}
                             >
-                              {reversingSettlementId === String(record.settlement_id)
+                              {reversingSettlementId ===
+                              String(record.settlement_id)
                                 ? "Reversing..."
                                 : "Reverse"}
                             </button>
                           )}
                         </td>
                       )}
-
                     </tr>
-
                   ))}
-
                 </tbody>
-
               </table>
-
             </div>
-
           )}
-
         </div>
-
       )}
 
       {(activeTab === "all-settlements" ||
@@ -2275,9 +1608,10 @@ const handleDeleteBankTransaction = async (jobId, bankTransactionId) => {
             <span>Rows per page</span>
             <select
               value={settlementPageSize}
-              onChange={(event) =>
-                setSettlementPageSize(Number(event.target.value))
-              }
+              onChange={(event) => {
+                setSettlementPageSize(Number(event.target.value));
+                setSettlementPage(1);
+              }}
             >
               <option value={10}>10</option>
               <option value={25}>25</option>
@@ -2310,247 +1644,149 @@ const handleDeleteBankTransaction = async (jobId, bankTransactionId) => {
       )}
 
       {activeTab === "transactions" && settlementModal && (
-
         <div
-
           className="upload-modal-backdrop settlement-preview-backdrop"
-
           onClick={(e) => {
-
             if (e.target === e.currentTarget && !isSubmittingSettlement) {
-
               closeSettlementModal();
-
             }
-
           }}
-
         >
-
           <form
-
             className="upload-modal settlement-preview-modal"
-
             onSubmit={handleConfirmSettlement}
-
             noValidate
-
             role="dialog"
-
             aria-modal="true"
-
             aria-labelledby="manual-settlement-modal-title"
-
           >
-
             <header className="upload-modal-header">
-
               <div>
-
-                <span className="upload-modal-eyebrow">
-
-                  MANUAL SETTLEMENT
-
-                </span>
+                <span className="upload-modal-eyebrow">MANUAL SETTLEMENT</span>
 
                 <h2 id="manual-settlement-modal-title">
-
                   Settle Unmatched Transaction
-
                 </h2>
 
                 <p>
-
-                  Link this {settlementModal.primaryTypeLabel} record to a bank transaction.
-
+                  Link this {settlementModal.primaryTypeLabel} record to a bank
+                  transaction.
                 </p>
-
               </div>
 
               <button
-
                 type="button"
-
                 className="upload-modal-close"
-
                 onClick={closeSettlementModal}
-
                 disabled={isSubmittingSettlement}
-
                 aria-label="Close modal"
-
               >
-
                 <X size={18} />
-
               </button>
-
             </header>
 
             <div className="upload-modal-content settlement-modal-scrollable">
-
               {modalError && (
-
                 <div
-
                   className="company-error-banner"
-
                   role="alert"
-
                   style={{ marginBottom: "14px" }}
-
                 >
-
                   <span>{modalError}</span>
-
                 </div>
-
               )}
 
               {/* Transaction Information (Read-only) */}
 
               <dl className="settlement-preview-details">
-
                 <div>
-
                   <dt>Primary Transaction ID</dt>
 
                   <dd>{settlementModal.primaryId}</dd>
-
                 </div>
 
                 <div>
-
                   <dt>Primary Transaction Type</dt>
 
                   <dd>{settlementModal.primaryTypeLabel}</dd>
-
                 </div>
 
                 <div>
-
                   <dt>Transaction Amount</dt>
 
                   <dd className="settlement-amount-highlight">
-
                     {formatCurrency(settlementModal.amount)}
-
                   </dd>
-
                 </div>
 
                 <div>
-
                   <dt>Transaction Reference</dt>
 
                   <dd>{settlementModal.reference || "—"}</dd>
-
                 </div>
-
               </dl>
 
               {/* Company Selection */}
 
               <div className="settlement-field-group">
-
                 <label htmlFor="settlement-company-select">
-
                   Company <span style={{ color: "var(--danger)" }}>*</span>
-
                 </label>
 
                 <select
-
                   id="settlement-company-select"
-
                   className="settlement-modal-input"
-
                   value={modalCompanyId}
-
                   onChange={(e) => {
-
                     setModalCompanyId(e.target.value);
 
                     if (modalError) setModalError("");
-
                   }}
-
                   disabled={isSubmittingSettlement}
-
                   required
-
                 >
-
                   <option value="">Select company</option>
 
                   {availableCompanies.map((company) => {
-
                     const cId = company.company_id || company.id;
 
                     return (
-
                       <option key={cId} value={cId}>
-
                         {company.name}
-
                       </option>
-
                     );
-
                   })}
-
                 </select>
-
               </div>
 
               {/* Bank Transaction ID */}
 
               <div className="settlement-field-group">
-
                 <div className="settlement-label-row">
-
                   <label htmlFor="settlement-bank-id-input">
-
-                    Bank Transaction ID <span style={{ color: "var(--danger)" }}>*</span>
-
+                    Bank Transaction ID{" "}
+                    <span style={{ color: "var(--danger)" }}>*</span>
                   </label>
 
                   {(bankTxnTotal > 0 || unmatchedBankTxns.length > 0) && (
-
                     <button
-
                       type="button"
-
                       className="settlement-toggle-suggestions-btn"
-
                       onClick={() => setIsBankSuggestionsOpen((prev) => !prev)}
-
                     >
-
                       {isBankSuggestionsOpen
-
                         ? "Hide Suggestions"
-
                         : `Browse Suggestions (${bankTxnTotal || unmatchedBankTxns.length})`}
-
                     </button>
-
                   )}
-
                 </div>
 
                 <input
-
                   id="settlement-bank-id-input"
-
                   type="text"
-
                   className="settlement-modal-input"
-
                   value={modalBankTxnId}
-
                   onChange={(e) => {
-
                     setModalBankTxnId(e.target.value);
 
                     setBankTxnSearchQuery(e.target.value);
@@ -2560,427 +1796,323 @@ const handleDeleteBankTransaction = async (jobId, bankTransactionId) => {
                     if (modalError) setModalError("");
 
                     if (!isBankSuggestionsOpen) setIsBankSuggestionsOpen(true);
-
                   }}
-
                   onFocus={() => {
-
                     if (bankTxnTotal > 0 || unmatchedBankTxns.length > 0) {
-
                       setIsBankSuggestionsOpen(true);
-
                     }
-
                   }}
-
                   placeholder="Enter or select bank transaction ID (e.g. 556072)"
-
                   disabled={isSubmittingSettlement}
-
                   required
-
                   autoComplete="off"
-
                 />
 
                 {isBankSuggestionsOpen && (
-
                   <div className="settlement-suggestions-dropdown">
-
                     <div className="settlement-suggestions-header">
-
                       <span>
-
                         {isLoadingBankTxns
-
                           ? "Loading bank transactions..."
-
                           : `Unmatched Bank Records (${bankTxnTotal} ${bankTxnTotal === 1 ? "match" : "matches"})`}
-
                       </span>
 
                       <button
-
                         type="button"
-
                         className="settlement-suggestions-close"
-
                         onClick={() => setIsBankSuggestionsOpen(false)}
-
                       >
-
                         ✕ Close
-
                       </button>
-
                     </div>
 
                     {isLoadingBankTxns ? (
-
-                      <div className="settlement-suggestions-empty">Loading records...</div>
-
-                    ) : unmatchedBankTxns.length === 0 ? (
-
                       <div className="settlement-suggestions-empty">
-
-                        No bank transactions match &ldquo;{modalBankTxnId}&rdquo;. You can still submit this ID manually.
-
+                        Loading records...
                       </div>
-
+                    ) : unmatchedBankTxns.length === 0 ? (
+                      <div className="settlement-suggestions-empty">
+                        No bank transactions match &ldquo;{modalBankTxnId}
+                        &rdquo;. You can still submit this ID manually.
+                      </div>
                     ) : (
-
                       <div className="settlement-suggestions-list">
+                        {filteredBankTxns.map((bt) => {
+                          const bId =
+                            bt.bank_transaction_id != null
+                              ? String(bt.bank_transaction_id)
+                              : "";
 
-                        {unmatchedBankTxns.map((bt) => {
-
-                          const bId = bt.bank_transaction_id != null ? String(bt.bank_transaction_id) : "";
-
-                          const isSelected = String(modalBankTxnId).trim() === bId;
+                          const isSelected =
+                            String(modalBankTxnId).trim() === bId;
 
                           const ref =
-
                             bt.bank_reference ||
-
                             (Array.isArray(bt.bank_extracted_references)
-
                               ? bt.bank_extracted_references[0]
-
                               : "") ||
-
                             "—";
 
-                          const amountFormatted = bt.bank_amount ? formatCurrency(bt.bank_amount) : "—";
+                          const amountFormatted = bt.bank_amount
+                            ? formatCurrency(bt.bank_amount)
+                            : "—";
 
                           const dateFormatted = bt.bank_date
-
                             ? formatTransactionDate(bt.bank_date)
-
                             : bt.bank_value_date
-
                               ? formatTransactionDate(bt.bank_value_date)
-
                               : "—";
 
-                          const narration = bt.bank_narration || bt.bank_data?.Particulars || "—";
+                          const narration =
+                            bt.bank_narration ||
+                            bt.bank_data?.Particulars ||
+                            "—";
 
                           const bankName = bt.bank_name || "Bank Statement";
 
-                          const accNumber = bt.bank_account_number ? `Acc: ${bt.bank_account_number}` : "";
+                          const accNumber = bt.bank_account_number
+                            ? `Acc: ${bt.bank_account_number}`
+                            : "";
 
                           return (
-
                             <div
-
                               key={bId || bt.bank_row_number}
-
                               className={`settlement-suggestion-item ${isSelected ? "selected" : ""}`}
-
                               onClick={() => {
-
                                 setModalBankTxnId(bId);
 
                                 setSelectedBankTxnObj(bt);
 
-                                setBankTxnSearchQuery('');
+                                setBankTxnSearchQuery("");
 
                                 setBankTxnPage(1);
 
                                 setIsBankSuggestionsOpen(false);
 
                                 if (modalError) setModalError("");
-
                               }}
-
                               role="button"
-
                               tabIndex={0}
-
                               onKeyDown={(e) => {
-
                                 if (e.key === "Enter" || e.key === " ") {
-
                                   e.preventDefault();
 
                                   setModalBankTxnId(bId);
 
                                   setSelectedBankTxnObj(bt);
 
-                                  setBankTxnSearchQuery('');
+                                  setBankTxnSearchQuery("");
 
                                   setBankTxnPage(1);
 
                                   setIsBankSuggestionsOpen(false);
 
                                   if (modalError) setModalError("");
-
                                 }
-
                               }}
-
                             >
-
                               <div className="suggestion-item-top">
-
                                 <span className="suggestion-id-pill">
-
                                   ID: <strong>{bId}</strong>
-
                                 </span>
 
                                 <span className="suggestion-amount-pill">
-
-                                  {amountFormatted} {bt.bank_direction ? `(${bt.bank_direction})` : ""}
-
+                                  {amountFormatted}{" "}
+                                  {bt.bank_direction
+                                    ? `(${bt.bank_direction})`
+                                    : ""}
                                 </span>
 
                                 <span className="suggestion-date">
-
                                   {dateFormatted}
-
                                 </span>
-
                               </div>
 
                               <div className="suggestion-item-mid">
-
                                 <span className="suggestion-ref">
-
                                   <strong>Ref / UTR:</strong> {ref}
-
                                 </span>
 
                                 <span className="suggestion-bank">
-
                                   {bankName} {accNumber ? `(${accNumber})` : ""}
-
                                 </span>
-
                               </div>
 
                               <div className="suggestion-item-narration">
-
                                 <strong>Narration:</strong> {narration}
-
                               </div>
-
                             </div>
-
                           );
-
                         })}
-
                       </div>
-
                     )}
 
                     {bankTxnTotalPages > 1 && (
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 12px", borderTop: "1px solid var(--border, #e5e7eb)", gap: "8px" }}>
+                      <div
+                        style={{
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "center",
+                          padding: "8px 12px",
+                          borderTop: "1px solid var(--border, #e5e7eb)",
+                          gap: "8px",
+                        }}
+                      >
                         <button
                           type="button"
                           className="settlement-toggle-suggestions-btn"
                           disabled={bankTxnPage <= 1 || isLoadingBankTxns}
-                          onClick={() => setBankTxnPage((p) => Math.max(1, p - 1))}
+                          onClick={() =>
+                            setBankTxnPage((p) => Math.max(1, p - 1))
+                          }
                         >
                           Prev
                         </button>
-                        <span style={{ fontSize: "0.85rem", color: "var(--muted, #6b7280)" }}>
+                        <span
+                          style={{
+                            fontSize: "0.85rem",
+                            color: "var(--muted, #6b7280)",
+                          }}
+                        >
                           Page {bankTxnPage} of {bankTxnTotalPages}
                         </span>
                         <button
                           type="button"
                           className="settlement-toggle-suggestions-btn"
-                          disabled={bankTxnPage >= bankTxnTotalPages || isLoadingBankTxns}
-                          onClick={() => setBankTxnPage((p) => Math.min(bankTxnTotalPages, p + 1))}
+                          disabled={
+                            bankTxnPage >= bankTxnTotalPages ||
+                            isLoadingBankTxns
+                          }
+                          onClick={() =>
+                            setBankTxnPage((p) =>
+                              Math.min(bankTxnTotalPages, p + 1),
+                            )
+                          }
                         >
                           Next
                         </button>
                       </div>
                     )}
-
                   </div>
-
                 )}
 
                 {selectedBankTxn && !isBankSuggestionsOpen && (
-
                   <div className="settlement-selected-preview">
-
                     <div className="selected-preview-header">
-
                       <span className="selected-badge">
-
-                        ✓ Selected Bank Record #{selectedBankTxn.bank_transaction_id}
-
+                        ✓ Selected Bank Record #
+                        {selectedBankTxn.bank_transaction_id}
                       </span>
 
                       <button
-
                         type="button"
-
                         className="selected-change-btn"
-
                         onClick={() => setIsBankSuggestionsOpen(true)}
-
                       >
-
                         Change
-
                       </button>
-
                     </div>
 
                     <div className="selected-preview-body">
-
                       <div>
-
-                        <strong>Amount:</strong> {formatCurrency(selectedBankTxn.bank_amount)}{" "}
-
-                        {selectedBankTxn.bank_direction ? `(${selectedBankTxn.bank_direction})` : ""}
-
-                      </div>
-
-                      <div>
-
-                        <strong>Date:</strong>{" "}
-
-                        {selectedBankTxn.bank_date
-
-                          ? formatTransactionDate(selectedBankTxn.bank_date)
-
-                          : "—"}
-
-                      </div>
-
-                      <div>
-
-                        <strong>Ref / UTR:</strong>{" "}
-
-                        {selectedBankTxn.bank_reference ||
-
-                          (Array.isArray(selectedBankTxn.bank_extracted_references)
-
-                            ? selectedBankTxn.bank_extracted_references[0]
-
-                            : "—")}
-
-                      </div>
-
-                      <div>
-
-                        <strong>Bank:</strong> {selectedBankTxn.bank_name || "—"}{" "}
-
-                        {selectedBankTxn.bank_account_number
-
-                          ? `(${selectedBankTxn.bank_account_number})`
-
+                        <strong>Amount:</strong>{" "}
+                        {formatCurrency(selectedBankTxn.bank_amount)}{" "}
+                        {selectedBankTxn.bank_direction
+                          ? `(${selectedBankTxn.bank_direction})`
                           : ""}
+                      </div>
 
+                      <div>
+                        <strong>Date:</strong>{" "}
+                        {selectedBankTxn.bank_date
+                          ? formatTransactionDate(selectedBankTxn.bank_date)
+                          : "—"}
+                      </div>
+
+                      <div>
+                        <strong>Ref / UTR:</strong>{" "}
+                        {selectedBankTxn.bank_reference ||
+                          (Array.isArray(
+                            selectedBankTxn.bank_extracted_references,
+                          )
+                            ? selectedBankTxn.bank_extracted_references[0]
+                            : "—")}
+                      </div>
+
+                      <div>
+                        <strong>Bank:</strong>{" "}
+                        {selectedBankTxn.bank_name || "—"}{" "}
+                        {selectedBankTxn.bank_account_number
+                          ? `(${selectedBankTxn.bank_account_number})`
+                          : ""}
                       </div>
 
                       <div className="selected-narration-full">
-
                         <strong>Narration:</strong>{" "}
-
                         {selectedBankTxn.bank_narration ||
-
                           selectedBankTxn.bank_data?.Particulars ||
-
                           "—"}
-
                       </div>
-
                     </div>
-
                   </div>
-
                 )}
 
                 <span className="settlement-field-hint">
-
-                  Select a bank record from the suggestions above or enter a bank transaction ID manually.
-
+                  Select a bank record from the suggestions above or enter a
+                  bank transaction ID manually.
                 </span>
-
               </div>
 
               {/* Remarks */}
 
               <div className="settlement-field-group">
-
                 <label htmlFor="settlement-remarks-input">
-
-                  Remarks <span style={{ color: "var(--muted)", fontWeight: "normal" }}>(Optional)</span>
-
+                  Remarks{" "}
+                  <span style={{ color: "var(--muted)", fontWeight: "normal" }}>
+                    (Optional)
+                  </span>
                 </label>
 
                 <textarea
-
                   id="settlement-remarks-input"
-
                   className="settlement-modal-textarea"
-
                   value={modalRemarks}
-
                   onChange={(e) => setModalRemarks(e.target.value)}
-
                   placeholder="Enter settlement notes..."
-
                   disabled={isSubmittingSettlement}
-
                   rows={3}
-
                 />
-
               </div>
-
             </div>
 
             <footer className="upload-modal-footer">
-
-              <div className="upload-modal-actions" style={{ marginLeft: "auto" }}>
-
+              <div
+                className="upload-modal-actions"
+                style={{ marginLeft: "auto" }}
+              >
                 <button
-
                   className="upload-modal-done"
-
                   type="button"
-
                   disabled={isSubmittingSettlement}
-
                   onClick={closeSettlementModal}
-
                 >
-
                   Cancel
-
                 </button>
 
                 <button
-
                   className="upload-modal-submit"
-
                   type="submit"
-
                   disabled={isSubmittingSettlement}
-
                 >
-
-                  {isSubmittingSettlement ? "Settling..." : "Confirm Settlement"}
-
+                  {isSubmittingSettlement
+                    ? "Settling..."
+                    : "Confirm Settlement"}
                 </button>
-
               </div>
-
             </footer>
-
           </form>
-
         </div>
-
       )}
-
     </section>
-
   );
-
 }

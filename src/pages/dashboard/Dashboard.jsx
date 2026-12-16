@@ -15,7 +15,7 @@ import {
   getReconciliationSummary,
   openReconciliationStatusStream,
   retryReconciliation,
-} from "../../services/reconciliationApi";
+} from "../../services/index";
 
 // -----------------------------------------------------------------------------
 // Configuration and status helpers
@@ -219,12 +219,7 @@ export default function Dashboard() {
   // ---------------------------------------------------------------------------
   // New reconciliation job setup
   // ---------------------------------------------------------------------------
-  const addCompany = useCallback((company) => {
-    setCompanies((currentCompanies) => [
-      ...currentCompanies,
-      company,
-    ]);
-  }, []);
+
   const addHistoryRecord = useCallback(
     (record) => {
       const jobId = record?.jobId ?? record?.job_id;

@@ -4,13 +4,12 @@ import {
   LayoutDashboard,
   Menu,
   X,
-  LogIn,
   LogOut,
   FileSpreadsheet,
 } from "lucide-react";
 
 import { NavLink, useNavigate } from "react-router-dom";
-import { stopAuthInterceptor } from "../../services/reconciliationApi";
+import { stopAuthInterceptor } from "../../services/index";
 const apiBaseUrl = (import.meta.env.VITE_API_URL ?? "").replace(/\/$/, "");
 
 export default function Sidebar({ isOpen, onToggle }) {

@@ -36,6 +36,10 @@ export async function getManualSettlements(
   jobId,
   { page = 1, limit = 100, status = "all", signal } = {},
 ) {
+  if (!jobId) {
+    throw new Error("Job ID is required.");
+  }
+
   const params = new URLSearchParams({
     page: String(page),
     limit: String(limit),
@@ -47,28 +51,28 @@ export async function getManualSettlements(
   return requestJson("Get manual settlements", url, { signal });
 }
 
-/**
- * Reverse an active manual settlement.
- * POST /api/reconciliation/manual-settlements/{settlement_id}/reverse
- */
-
 export async function reverseManualSettlement(
   settlementId,
   { reason, signal } = {},
 ) {
   if (!settlementId) {
-    throw new Error("A settlement ID is required.");
+    throw new Error("Settlement ID is required.");
   }
 
   const url = `${apiBaseUrl}/api/reconciliation/manual-settlements/${encodeURIComponent(settlementId)}/reverse`;
 
-  return requestJson("Reverse manual settlement", url, {
+  const options = {
     method: "POST",
     headers: {
-      "Content-Type": "application/json",
       Accept: "application/json",
     },
-    body: JSON.stringify(reason ? { reason } : {}),
     signal,
-  });
+  };
+
+  if (reason) {
+    options.headers["Content-Type"] = "application/json";
+    options.body = JSON.stringify({ reason });
+  }
+
+  return requestJson("Reverse manual settlement", url, options);
 }

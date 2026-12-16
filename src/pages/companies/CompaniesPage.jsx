@@ -2,10 +2,10 @@ import { useCallback, useEffect, useState } from "react";
 import { Plus, RotateCcw } from "lucide-react";
 import {
   createCompany,
-  deletecompany,
+  deleteBankTransaction,
   getCompanies,
   updateCompany,
-} from "../../services/companyApi";
+} from "../../services/index.js";
 import "../../index.css";
 
 const PAGE_SIZE_OPTIONS = [10, 25, 50, 100];
@@ -50,7 +50,7 @@ export default function CompaniesPage({ onNotify, onAddCompany }) {
         setLocalToast({ type, message });
       }
     },
-    [onNotify]
+    [onNotify],
   );
 
   // Auto-dismiss local toast
@@ -90,30 +90,86 @@ export default function CompaniesPage({ onNotify, onAddCompany }) {
 
         setCompanies(items);
         setTotal(
-          rawTotal !== null && Number.isFinite(parsedTotal) ? parsedTotal : null
+          rawTotal !== null && Number.isFinite(parsedTotal)
+            ? parsedTotal
+            : null,
         );
         setFetchError("");
       } catch (err) {
         if (err instanceof Error && err.name === "AbortError") return;
 
         setFetchError(
-          err instanceof Error ? err.message : "Unable to load companies."
+          err instanceof Error ? err.message : "Unable to load companies.",
         );
       } finally {
         setIsLoading(false);
       }
     },
-    [page, limit]
+    [page, limit],
   );
 
   // Initial load + page/limit change + retry/add ke baad reload
   useEffect(() => {
     const controller = new AbortController();
+    let isCurrent = true;
 
-    fetchCompanies(controller.signal);
+    const loadCompanies = async () => {
+      try {
+        const response = await getCompanies({
+          page,
+          limit,
+          signal: controller.signal,
+        });
 
-    return () => controller.abort();
-  }, [fetchCompanies, fetchVersion]);
+        if (!isCurrent) return;
+
+        const items = Array.isArray(response?.items)
+          ? response.items
+          : Array.isArray(response)
+            ? response
+            : [];
+
+        if (items.length === 0 && page > 1) {
+          setPage((current) => Math.max(1, current - 1));
+          return;
+        }
+
+        const rawTotal =
+          response?.total ??
+          response?.totalCount ??
+          response?.total_count ??
+          response?.pagination?.total ??
+          null;
+
+        const parsedTotal = Number(rawTotal);
+
+        setCompanies(items);
+        setTotal(
+          rawTotal !== null && Number.isFinite(parsedTotal)
+            ? parsedTotal
+            : null,
+        );
+        setFetchError("");
+      } catch (error) {
+        if (!isCurrent || error?.name === "AbortError") return;
+
+        setFetchError(
+          error instanceof Error ? error.message : "Unable to load companies.",
+        );
+      } finally {
+        if (isCurrent) {
+          setIsLoading(false);
+        }
+      }
+    };
+
+    void loadCompanies();
+
+    return () => {
+      isCurrent = false;
+      controller.abort();
+    };
+  }, [page, limit, fetchVersion]);
 
   // Pagination helpers
   const totalPages =
@@ -152,14 +208,14 @@ export default function CompaniesPage({ onNotify, onAddCompany }) {
     }
 
     const confirmed = window.confirm(
-      `Are you sure you want to delete "${company.name}"?`
+      `Are you sure you want to delete "${company.name}"?`,
     );
     if (!confirmed) return;
 
     setIsDeletingCompany(true);
 
     try {
-      await deletecompany({ companyId: company.company_id });
+      await deleteBankTransaction({ companyId: company.company_id });
 
       notify("success", `Company "${company.name}" deleted successfully.`);
 
@@ -270,7 +326,7 @@ export default function CompaniesPage({ onNotify, onAddCompany }) {
 
       notify(
         "success",
-        `Company "${createdCompany?.name || trimmedName}" created successfully.`
+        `Company "${createdCompany?.name || trimmedName}" created successfully.`,
       );
 
       if (typeof onAddCompany === "function") {
@@ -301,7 +357,9 @@ export default function CompaniesPage({ onNotify, onAddCompany }) {
         <div>
           <span className="page-kicker">COMPANY MANAGEMENT</span>
           <h1 id="company-page-title">Company Management</h1>
-          <p>Register and manage companies for settlement and reconciliation.</p>
+          <p>
+            Register and manage companies for settlement and reconciliation.
+          </p>
         </div>
       </header>
 
@@ -542,7 +600,9 @@ export default function CompaniesPage({ onNotify, onAddCompany }) {
               </button>
 
               <span aria-live="polite">
-                {totalPages !== null ? `Page ${page} of ${totalPages}` : `Page ${page}`}
+                {totalPages !== null
+                  ? `Page ${page} of ${totalPages}`
+                  : `Page ${page}`}
               </span>
 
               <button
@@ -579,83 +639,83 @@ export default function CompaniesPage({ onNotify, onAddCompany }) {
 
       {/* Edit Company Modal */}
       {/* Edit Company Modal */}
-{showEditModal && (
-  <div
-    className="modal-overlay"
-    role="dialog"
-    aria-modal="true"
-    aria-labelledby="edit-company-title"
-    onClick={closeEditModal}
-  >
-    <form
-      className="modal-card"
-      onSubmit={handleUpdateCompany}
-      onClick={(e) => e.stopPropagation()}
-      noValidate
-    >
-      <h2 className="modal-title" id="edit-company-title">
-        Edit Company
-      </h2>
-      <p className="modal-subtitle">
-        Update the company name or nickname.
-      </p>
-
-      <label className="modal-field" htmlFor="edit-company-name">
-        Company Name
-        <input
-          id="edit-company-name"
-          type="text"
-          value={editName}
-          disabled={isUpdating}
-          autoFocus
-          onChange={(e) => {
-            setEditName(e.target.value);
-            if (editError) setEditError("");
-          }}
-        />
-      </label>
-
-      <label className="modal-field" htmlFor="edit-company-alias">
-        Company Nickname
-        <input
-          id="edit-company-alias"
-          type="text"
-          value={editAlias}
-          disabled={isUpdating}
-          onChange={(e) => {
-            setEditAlias(e.target.value);
-            if (editError) setEditError("");
-          }}
-        />
-      </label>
-
-      {editError && (
-        <p className="company-form-error" role="alert">
-          {editError}
-        </p>
-      )}
-
-      <div className="modal-actions">
-        <button
-          className="reconcile-button"
-          type="button"
+      {showEditModal && (
+        <div
+          className="modal-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="edit-company-title"
           onClick={closeEditModal}
-          disabled={isUpdating}
         >
-          Cancel
-        </button>
+          <form
+            className="modal-card"
+            onSubmit={handleUpdateCompany}
+            onClick={(e) => e.stopPropagation()}
+            noValidate
+          >
+            <h2 className="modal-title" id="edit-company-title">
+              Edit Company
+            </h2>
+            <p className="modal-subtitle">
+              Update the company name or nickname.
+            </p>
 
-        <button
-          className="upload-modal-submit"
-          type="submit"
-          disabled={isUpdating}
-        >
-          {isUpdating ? "Saving..." : "Save Changes"}
-        </button>
-      </div>
-    </form>
-  </div>
-)}
+            <label className="modal-field" htmlFor="edit-company-name">
+              Company Name
+              <input
+                id="edit-company-name"
+                type="text"
+                value={editName}
+                disabled={isUpdating}
+                autoFocus
+                onChange={(e) => {
+                  setEditName(e.target.value);
+                  if (editError) setEditError("");
+                }}
+              />
+            </label>
+
+            <label className="modal-field" htmlFor="edit-company-alias">
+              Company Nickname
+              <input
+                id="edit-company-alias"
+                type="text"
+                value={editAlias}
+                disabled={isUpdating}
+                onChange={(e) => {
+                  setEditAlias(e.target.value);
+                  if (editError) setEditError("");
+                }}
+              />
+            </label>
+
+            {editError && (
+              <p className="company-form-error" role="alert">
+                {editError}
+              </p>
+            )}
+
+            <div className="modal-actions">
+              <button
+                className="reconcile-button"
+                type="button"
+                onClick={closeEditModal}
+                disabled={isUpdating}
+              >
+                Cancel
+              </button>
+
+              <button
+                className="upload-modal-submit"
+                type="submit"
+                disabled={isUpdating}
+              >
+                {isUpdating ? "Saving..." : "Save Changes"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </section>
   );
 }

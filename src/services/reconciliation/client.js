@@ -1,6 +1,9 @@
 /* eslint-disable no-unused-vars */
 
-export const apiBaseUrl = (import.meta.env.VITE_API_URL ?? "").replace(/\/$/, "");
+export const apiBaseUrl = (import.meta.env.VITE_API_URL ?? "").replace(
+  /\/$/,
+  "",
+);
 console.log("API Base URL:", apiBaseUrl);
 export const transactionExportPaths = {
   "Fund Request": "fund-requests",
@@ -161,19 +164,29 @@ export function isNetworkError(error) {
 // ============================================================
 
 export async function readResponse(response) {
+  if (response.status === 204) {
+    return { success: true };
+  }
+
   const data = await response.json().catch(() => null);
 
   if (!response.ok) {
     const detail = data?.detail;
 
     const message = Array.isArray(detail)
-      ? detail.map((item) => item.msg).join(", ")
-      : detail;
+      ? detail.map((item) => item.msg || JSON.stringify(item)).join(", ")
+      : typeof detail === "object" && detail !== null
+        ? JSON.stringify(detail)
+        : detail;
 
     throw new Error(message || `Request failed (${response.status}).`);
   }
 
-  if (!data || typeof data !== "object") {
+  if (data === null) {
+    return { success: true };
+  }
+
+  if (typeof data !== "object") {
     throw new Error("The reconciliation API returned an invalid response.");
   }
 
@@ -307,4 +320,3 @@ export function getExportFilename(response, fallbackFilename) {
 
   return filename?.split(/[\\/]/).pop() || fallbackFilename;
 }
-

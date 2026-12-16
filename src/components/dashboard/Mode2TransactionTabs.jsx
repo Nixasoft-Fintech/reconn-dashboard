@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Download, Search, X } from "lucide-react";
-import { reverseSettlement } from "../../services/settlementsApi";
+import { reverseManualSettlement } from "../../services/reconciliation/manualSettlements.js";
 import TransactionTable from "./TransactionTable";
 import "../../pages/dashboard/SettlementPage.css";
 import "./TransactionTabs.css";
@@ -16,14 +16,17 @@ import {
   getPayouts,
   getNxpayouts,
   getUpiPayouts,
-} from "../../services/reconciliationApi";
+} from "../../services/index.js";
 
-import { fetchSettlements, mapMode2Transaction } from "./mode2TransactionTabs.helpers.js";
+import {
+  fetchSettlements,
+  mapMode2Transaction,
+} from "./mode2TransactionTabs.helpers.js";
 
 const SOURCES = {
   "Fund Request": {
     api: getFundRequests,
-    statuses: ["Unmatched", "Rejected"],
+    statuses: ["Unmatched", "Excluded"],
   },
   "VA Transfer": {
     api: getVaTransactions,
@@ -31,22 +34,21 @@ const SOURCES = {
   },
   Payout: {
     api: getPayouts,
-    statuses: ["Unmatched", "Rejected"],
+    statuses: ["Unmatched", "Excluded"],
   },
   NXPayout: {
     api: getNxpayouts,
-    statuses: ["Unmatched", "Rejected"],
+    statuses: ["Unmatched", "Excluded"],
   },
   "UPI Payout": {
     api: getUpiPayouts,
-    statuses: ["Unmatched", "Rejected"],
+    statuses: ["Unmatched", "Excluded"],
   },
   "Account Statement": {
     api: getBankTransactions,
     statuses: ["Unmatched"],
   },
 };
-
 
 export default function Mode2TransactionTabs({
   jobId,
@@ -102,6 +104,12 @@ export default function Mode2TransactionTabs({
   const [isExporting, setIsExporting] = useState(false);
 
   const normalizedStatus = String(summaryStatus).trim().toUpperCase();
+  const displayedTransactions =
+    !jobId || isWaitingForSummary ? [] : transactions;
+
+  const displayedTotal = !jobId || isWaitingForSummary ? 0 : total;
+
+  const displayedTotalPages = !jobId || isWaitingForSummary ? 0 : totalPages;
 
   const persistenceStatus = {
     PENDING: {
@@ -121,8 +129,6 @@ export default function Mode2TransactionTabs({
       message: jobStatusMessage || "Persistence failed.",
     },
   }[normalizedStatus];
-
-  const statusMessage = jobStatusMessage || persistenceStatus?.message || "";
 
   const statusTone =
     normalizedStatus === "COMPLETED"
@@ -152,10 +158,6 @@ export default function Mode2TransactionTabs({
   }, [bankTxnSearchQuery]);
 
   useEffect(() => {
-    setSettlementPage(1);
-  }, [settlementPageSize]);
-
-  useEffect(() => {
     const settlementTabs = [
       "all-settlements",
       "reversed-settlements",
@@ -164,13 +166,7 @@ export default function Mode2TransactionTabs({
 
     if (!settlementTabs.includes(activeTab)) return;
 
-    if (!jobId) {
-      setSettlementHistory([]);
-      setSettlementHistoryError(
-        "Run a reconciliation to view settlement records.",
-      );
-      return;
-    }
+    if (!jobId) return;
 
     const controller = new AbortController();
     let isCurrentRequest = true;
@@ -274,13 +270,7 @@ export default function Mode2TransactionTabs({
   // Load transactions whenever the selection changes.
   useEffect(() => {
     if (activeTab !== "transactions") return;
-
-    if (!jobId || isWaitingForSummary) {
-      setTransactions([]);
-      setTotal(0);
-      setTotalPages(0);
-      return undefined;
-    }
+    if (!jobId || isWaitingForSummary) return;
 
     const controller = new AbortController();
     let isCurrentRequest = true;
@@ -483,7 +473,7 @@ export default function Mode2TransactionTabs({
     setReversingSettlementId(String(settlementId));
 
     try {
-      await reverseSettlement(settlementId);
+      await reverseManualSettlement(settlementId);
 
       onNotify?.(
         "success",
@@ -737,7 +727,7 @@ export default function Mode2TransactionTabs({
             <span className="transaction-count transaction-count-neutral">
               {isTableLoading
                 ? "Loading transactions..."
-                : `${total} transactions`}
+                : `${displayedTotal} transactions`}
             </span>
 
             <span>Scroll horizontally to view all fields</span>
@@ -758,7 +748,7 @@ export default function Mode2TransactionTabs({
           <TransactionTable
             id="mode2-transaction-records-table"
             mode="mode2"
-            transactions={transactions}
+            transactions={displayedTransactions}
             isLoading={isTableLoading}
             emptyMessage={
               debouncedSearch
@@ -793,7 +783,7 @@ export default function Mode2TransactionTabs({
 
               <div className="transaction-pagination-controls">
                 <span>
-                  Page {page} of {Math.max(totalPages, 1)}
+                  Page {page} of {Math.max(displayedTotalPages, 1)}
                 </span>
 
                 <button
@@ -806,7 +796,7 @@ export default function Mode2TransactionTabs({
 
                 <button
                   type="button"
-                  disabled={page >= totalPages || isTableLoading}
+                  disabled={page >= displayedTotalPages || isTableLoading}
                   onClick={() => setPage((current) => current + 1)}
                 >
                   Next
@@ -835,7 +825,11 @@ export default function Mode2TransactionTabs({
             </span>
           </div>
 
-          {settlementHistoryError ? (
+          {!jobId ? (
+            <p className="session-note">
+              Run a reconciliation to view settlement records.
+            </p>
+          ) : settlementHistoryError ? (
             <p className="session-note" role="alert">
               {settlementHistoryError}
             </p>
@@ -958,9 +952,10 @@ export default function Mode2TransactionTabs({
             <span>Rows per page</span>
             <select
               value={settlementPageSize}
-              onChange={(event) =>
-                setSettlementPageSize(Number(event.target.value))
-              }
+              onChange={(event) => {
+                setSettlementPageSize(Number(event.target.value));
+                setSettlementPage(1);
+              }}
             >
               <option value={10}>10</option>
               <option value={25}>25</option>

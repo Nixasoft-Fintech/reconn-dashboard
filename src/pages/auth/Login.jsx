@@ -1,7 +1,7 @@
 
 import { useState } from "react";
 import "./Login.css";
-import { startAuthInterceptor } from "../../services/reconciliationApi";
+import { startAuthInterceptor } from "../../services/index";
 const apiBaseUrl = (import.meta.env.VITE_API_URL ?? "").replace(/\/$/, "");
 export default function Login() {
   const [mobile, setMobile] = useState("");

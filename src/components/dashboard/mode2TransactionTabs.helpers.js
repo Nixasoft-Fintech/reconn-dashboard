@@ -1,17 +1,16 @@
-import { settlements } from "../../services/settlementsApi";
+import { getManualSettlements } from "../../services/reconciliation/manualSettlements.js";
 
 async function fetchSettlements(jobId, status, page, limit, { signal } = {}) {
   if (typeof jobId !== "string" || !jobId.trim()) {
     throw new Error("Valid Job ID is required.");
   }
 
-  const response = await settlements({
-    jobId,
-    page,
-    limit,
-    status: status || "all",
-    signal,
-  });
+const response = await getManualSettlements(jobId, {
+  page,
+  limit,
+  status: status || "all",
+  signal,
+});
 
   if (!Array.isArray(response?.items)) {
     throw new Error("Settlement API must return an items array.");

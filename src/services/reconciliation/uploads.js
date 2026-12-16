@@ -1,4 +1,5 @@
-import { apiBaseUrl, requestJson } from "./client.js";
+
+import { apiBaseUrl } from "./client.js";
 
 // ============================================================
 // RECONCILIATION UPLOAD
@@ -28,8 +29,6 @@ export async function submitReconciliation({
     const request = new XMLHttpRequest();
 
     request.open("POST", `${apiBaseUrl}/api/reconcile`);
-
-    // Include cookies in file upload requests.
     request.withCredentials = true;
 
     request.upload.addEventListener("progress", (event) => {
@@ -65,7 +64,6 @@ export async function submitReconciliation({
           : detail;
 
         reject(new Error(message || `Request failed (${request.status}).`));
-
         return;
       }
 
@@ -138,118 +136,3 @@ export async function submitMode2Reconciliation({
 
   return data;
 }
-
-// ============================================================
-// GET RECONCILIATION SUMMARY
-// ============================================================
-
-export async function getReconciliationSummary({ signal } = {}) {
-  return requestJson(
-    "Get reconciliation summary",
-    `${apiBaseUrl}/api/reconciliation/latest/summary`,
-    { signal },
-  );
-}
-
-// ============================================================
-// SERVER SENT EVENTS (SSE)
-// ============================================================
-
-export function openReconciliationStatusStream(
-  jobId,
-  { onMessage, onError, onOpen, onProtocolError } = {},
-) {
-  if (!jobId) {
-    throw new Error("A job ID is required to open the status stream.");
-  }
-
-  const streamId = `SSE-${++streamCounter}`;
-
-  const url = `${apiBaseUrl}/api/reconciliation/${encodeURIComponent(jobId)}/events`;
-
-  // Include authentication cookies in SSE connection.
-  const source = new EventSource(url, {
-    withCredentials: true,
-  });
-
-  const handleEvent = (event) => {
-    let payload;
-
-    try {
-      payload = JSON.parse(event.data);
-
-      if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
-        throw new Error("Status event must contain a JSON object.");
-      }
-    } catch (error) {
-      onProtocolError?.(error);
-      return;
-    }
-
-    try {
-      onMessage?.(payload);
-    } catch {
-      // Keep the SSE connection alive if a UI callback fails.
-    }
-  };
-
-  source.addEventListener("status", handleEvent);
-  source.onmessage = handleEvent;
-
-  source.onopen = (event) => {
-    onOpen?.(event);
-  };
-
-  source.onerror = (event) => {
-    // EventSource automatically reconnects.
-    // Do not create another EventSource here.
-    onError?.(event, source.readyState);
-  };
-
-  return source;
-}
-
-// ============================================================
-// RETRY RECONCILIATION
-// ============================================================
-
-export async function retryReconciliation(jobId, { signal } = {}) {
-  if (!jobId) {
-    throw new Error("A job ID is required to retry reconciliation.");
-  }
-
-  return requestJson(
-    "Retry reconciliation",
-    `${apiBaseUrl}/api/reconciliation/${encodeURIComponent(jobId)}/retry`,
-    {
-      method: "POST",
-      signal,
-    },
-  );
-}
-
-// ============================================================
-// RECONCILIATION HISTORY
-// ============================================================
-
-export async function getReconciliationHistory({
-  page = 1,
-  limit = 100,
-  signal,
-} = {}) {
-  const params = new URLSearchParams({
-    page: String(page),
-    limit: String(limit),
-  });
-
-  const url = `${apiBaseUrl}/api/reconciliation/history?${params}`;
-
-  return requestJson("Get reconciliation history", url, { signal });
-}
-
-export async function getReconciliationHistoryDetails(jobId, { signal } = {}) {
-  const url = `${apiBaseUrl}/api/reconciliation/history/${encodeURIComponent(jobId)}`;
-
-  return requestJson("Get reconciliation history details", url, { signal });
-}
-

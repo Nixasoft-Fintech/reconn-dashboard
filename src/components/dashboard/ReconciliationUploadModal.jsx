@@ -4,7 +4,7 @@ import { getReconciliationCounts } from "../../utils/reconciliation";
 import {
   submitReconciliation,
   submitMode2Reconciliation,
-} from "../../services/reconciliationApi";
+} from "../../services/index";
 
 function formatFileSize(size) {
   if (size < 1024 * 1024) {
