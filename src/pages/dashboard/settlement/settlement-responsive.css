@@ -1,0 +1,88 @@
+/* =========================================
+   SELECTED BANK TRANSACTION PREVIEW
+========================================= */
+
+.settlement-selected-preview {
+  margin-top: 12px;
+  border: 1px solid #cfe7dc;
+  border-radius: 9px;
+  background: #f8fcfa;
+  overflow: hidden;
+  animation: suggestionDropdownIn 0.18s ease;
+}
+
+.selected-preview-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 13px;
+  background: #edf7f1;
+  border-bottom: 1px solid #dcece3;
+}
+
+.selected-badge {
+  color: #16845d;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.selected-change-btn {
+  border: 1px solid #cfe7dc;
+  border-radius: 5px;
+  padding: 5px 10px;
+  background: #fff;
+  color: #16845d;
+  font-size: 10px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.selected-change-btn:hover {
+  background: #16845d;
+  color: #fff;
+}
+
+.selected-preview-body {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding: 13px;
+}
+
+.selected-preview-body > div {
+  min-width: 0;
+  color: #536174;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+
+.selected-preview-body strong {
+  color: #344054;
+}
+
+.selected-preview-body .selected-narration-full {
+  grid-column: 1 / -1;
+  padding-top: 9px;
+  border-top: 1px solid #e8efeb;
+}
+
+/* Mobile */
+@media (max-width: 600px) {
+  .settlement-suggestions-header {
+    align-items: flex-start;
+  }
+
+  .suggestion-date {
+    margin-left: 0;
+  }
+
+  .selected-preview-body {
+    grid-template-columns: 1fr;
+  }
+
+  .selected-preview-body .selected-narration-full {
+    grid-column: auto;
+  }
+}

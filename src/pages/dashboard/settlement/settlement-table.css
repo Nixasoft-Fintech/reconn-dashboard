@@ -1,0 +1,357 @@
+/* =========================================
+   ACTION BUTTONS
+========================================= */
+
+.settlement-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.settlement-view-btn,
+.settlement-reverse-btn {
+  padding: 6px 10px;
+  border-radius: 5px;
+  font-size: 10px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.settlement-view-btn {
+  border: 1px solid #dfe4eb;
+  background: #fff;
+  color: #536174;
+}
+
+.settlement-view-btn:hover {
+  border-color: #16845d;
+  color: #16845d;
+}
+
+.settlement-reverse-btn {
+  border: 1px solid #f2dada;
+  background: #fff7f7;
+  color: #d04444;
+}
+
+.settlement-reverse-btn:hover {
+  background: #ffeded;
+  border-color: #e7bebe;
+}
+
+/* =========================================
+   EMPTY STATE
+========================================= */
+
+.settlements-empty {
+  padding: 55px 20px;
+  text-align: center;
+}
+
+.settlements-empty-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  margin: 0 auto 14px;
+  border-radius: 50%;
+  background: #f2f5f4;
+  color: #16845d;
+  font-size: 25px;
+}
+
+.settlements-empty h3 {
+  margin: 0;
+  color: #344054;
+  font-size: 14px;
+}
+
+.settlements-empty p {
+  margin: 7px 0 0;
+  color: #929baa;
+  font-size: 12px;
+}
+
+/* =========================================
+   LOADING AND ERROR
+========================================= */
+
+.settlements-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 260px;
+  gap: 12px;
+}
+
+.settlements-loading p {
+  color: #8992a3;
+  font-size: 12px;
+}
+
+.settlements-loader {
+  width: 29px;
+  height: 29px;
+  border: 3px solid #e7eee9;
+  border-top-color: #16845d;
+  border-radius: 50%;
+  animation: settlement-spin 0.8s linear infinite;
+}
+
+@keyframes settlement-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.settlements-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 15px 20px;
+  padding: 12px 14px;
+  border: 1px solid #f1d1d1;
+  border-radius: 7px;
+  background: #fff6f6;
+  color: #c53d3d;
+  font-size: 12px;
+}
+
+.settlements-error button {
+  border: none;
+  background: transparent;
+  color: #b52f2f;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* =========================================
+   PAGINATION
+========================================= */
+
+.settlements-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 15px 20px;
+  border-top: 1px solid #edf0f3;
+}
+
+.settlements-pagination-info {
+  color: #8992a3;
+  font-size: 11px;
+}
+
+.settlements-pagination-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.settlements-pagination-actions button {
+  padding: 7px 11px;
+  border: 1px solid #e0e4ea;
+  border-radius: 6px;
+  background: #fff;
+  color: #536174;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.settlements-pagination-actions button:hover:not(:disabled) {
+  border-color: #16845d;
+  color: #16845d;
+}
+
+.settlements-pagination-actions button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.settlements-pagination-actions span {
+  min-width: 25px;
+  color: #344054;
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+}
+
+/* =========================================
+   MODALS
+========================================= */
+
+.settlement-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(15, 23, 42, 0.48);
+  backdrop-filter: blur(3px);
+  animation: settlement-fade-in 0.2s ease;
+}
+
+@keyframes settlement-fade-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+.settlement-modal {
+  width: 100%;
+  max-width: 720px;
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 13px;
+  background: #fff;
+  box-shadow: 0 18px 60px rgba(0, 0, 0, 0.16);
+  animation: settlement-modal-in 0.2s ease;
+}
+
+@keyframes settlement-modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.99);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.settlement-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 23px;
+  border-bottom: 1px solid #edf0f3;
+}
+
+.settlement-modal-header h2 {
+  margin: 0;
+  color: #172033;
+  font-size: 17px;
+}
+
+.settlement-modal-header p {
+  margin: 5px 0 0;
+  color: #8992a3;
+  font-size: 11px;
+}
+
+.settlement-modal-close {
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: 6px;
+  background: #f4f5f7;
+  color: #667085;
+  font-size: 21px;
+  cursor: pointer;
+}
+
+.settlement-modal-body {
+  padding: 22px;
+  overflow-y: auto;
+}
+
+.settlement-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.settlement-detail-item {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 13px;
+  border: 1px solid #edf0f3;
+  border-radius: 8px;
+  background: #fcfcfd;
+  min-width: 0;
+}
+
+.settlement-detail-item label {
+  color: #8992a3;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.settlement-detail-item strong {
+  color: #344054;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.settlement-detail-section {
+  margin-top: 22px;
+}
+
+.settlement-detail-section h3 {
+  margin: 0 0 11px;
+  color: #344054;
+  font-size: 13px;
+}
+
+.settlement-mapping-card {
+  margin-bottom: 9px;
+  padding: 13px;
+  border: 1px solid #edf0f3;
+  border-radius: 8px;
+  background: #fcfcfd;
+}
+
+.settlement-mapping-card p {
+  margin: 6px 0;
+  color: #667085;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.settlement-mapping-card strong {
+  color: #344054;
+}
+
+.settlement-modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  padding: 14px 22px;
+  border-top: 1px solid #edf0f3;
+}
+
+.settlement-modal-secondary-btn {
+  padding: 9px 17px;
+  border: 1px solid #dfe4eb;
+  border-radius: 7px;
+  background: #fff;
+  color: #536174;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.settlement-modal-secondary-btn:hover {
+  background: #f7f8fa;
+}
+
+.settlement-modal-secondary-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+

@@ -1,0 +1,62 @@
+:root {
+  font-family: "IBM Plex Sans", "Segoe UI", sans-serif;
+  color: #1d2c26;
+  background: #f3f5f2;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+
+  --page: #f3f5f2;
+  --surface: #ffffff;
+  --surface-raised: #fbfcfa;
+  --surface-muted: #eef2ee;
+  --ink: #1d2c26;
+  --ink-soft: #415149;
+  --muted: #64736b;
+  --muted-soft: #87938d;
+  --line: #dce3dd;
+  --line-strong: #c8d2ca;
+  --sidebar: #17332a;
+  --sidebar-raised: #214238;
+  --sidebar-text: #e7efea;
+  --primary: #176b52;
+  --primary-hover: #105941;
+  --primary-soft: #e8f2ed;
+  --success: #176b52;
+  --success-soft: #e8f2ed;
+  --danger: #a53d38;
+  --danger-soft: #faecea;
+  --warning: #8a641c;
+  --warning-soft: #fbf3df;
+  --radius-sm: 4px;
+  --radius-md: 7px;
+  --radius-lg: 9px;
+  --shadow-card: 0 1px 2px rgb(22 43 34 / 4%);
+  --shadow-modal: 0 18px 54px rgb(15 33 26 / 24%);
+  --font-mono: "IBM Plex Mono", Consolas, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  min-width: 320px;
+  background: var(--page);
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.companies-table-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+

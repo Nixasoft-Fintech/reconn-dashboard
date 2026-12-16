@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
-import TransactionTabs from "../dashboard/TransactionTabs";
+import TransactionTabs from "../../components/dashboard/TransactionTabs";
 import { getReconciliationHistoryDetails } from "../../services/reconciliationApi";
 import HistoryFiles from "./HistoryFiles";
 

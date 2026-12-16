@@ -1,0 +1,436 @@
+/* =========================================
+   REVERSE CONFIRMATION
+========================================= */
+
+.settlement-confirm-modal {
+  width: 100%;
+  max-width: 410px;
+  padding: 27px;
+  border-radius: 13px;
+  background: #fff;
+  text-align: center;
+  box-shadow: 0 18px 60px rgba(0, 0, 0, 0.16);
+  animation: settlement-modal-in 0.2s ease;
+}
+
+.settlement-confirm-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 45px;
+  height: 45px;
+  margin: 0 auto 15px;
+  border-radius: 50%;
+  background: #fff2e8;
+  color: #d97706;
+  font-size: 23px;
+  font-weight: 700;
+}
+
+.settlement-confirm-modal h2 {
+  margin: 0;
+  color: #172033;
+  font-size: 18px;
+}
+
+.settlement-confirm-modal > p {
+  margin: 10px 0 15px;
+  color: #8992a3;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.settlement-confirm-id {
+  padding: 11px;
+  border: 1px solid #edf0f3;
+  border-radius: 7px;
+  background: #f8f9fb;
+  color: #596579;
+  font-family: monospace;
+  font-size: 10px;
+  overflow-wrap: anywhere;
+}
+
+.settlement-confirm-actions {
+  display: flex;
+  justify-content: center;
+  gap: 9px;
+  margin-top: 21px;
+}
+
+.settlement-confirm-reverse-btn {
+  padding: 9px 15px;
+  border: 1px solid #d04444;
+  border-radius: 7px;
+  background: #d04444;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.settlement-confirm-reverse-btn:hover {
+  background: #bd3535;
+}
+
+.settlement-confirm-reverse-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* =========================================
+   SUCCESS POPUP
+========================================= */
+
+.settlement-success-modal {
+  width: 100%;
+  max-width: 350px;
+  padding: 30px;
+  border-radius: 13px;
+  background: #fff;
+  text-align: center;
+  box-shadow: 0 18px 60px rgba(0, 0, 0, 0.16);
+  animation: settlement-modal-in 0.2s ease;
+}
+
+.settlement-success-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 49px;
+  height: 49px;
+  margin: 0 auto 15px;
+  border-radius: 50%;
+  background: #e8f6ef;
+  color: #16845d;
+  font-size: 25px;
+  font-weight: 700;
+}
+
+.settlement-success-modal h2 {
+  margin: 0;
+  color: #172033;
+  font-size: 18px;
+}
+
+.settlement-success-modal p {
+  margin: 8px 0 20px;
+  color: #8992a3;
+  font-size: 12px;
+}
+
+.settlement-success-btn {
+  min-width: 100px;
+  padding: 9px 17px;
+  border: none;
+  border-radius: 7px;
+  background: #16845d;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.settlement-success-btn:hover {
+  background: #116e4d;
+}
+
+/* =========================================
+   RESPONSIVE
+========================================= */
+
+@media (max-width: 1100px) {
+  .settlements-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 700px) {
+  .settlements-page {
+    padding: 16px;
+  }
+
+  .settlements-header {
+    flex-direction: column;
+  }
+
+  .settlements-header h1 {
+    font-size: 22px;
+  }
+
+  .settlements-refresh-btn {
+    align-self: flex-start;
+  }
+
+  .settlements-tabs {
+    padding: 0 10px;
+  }
+
+  .settlements-tab {
+    padding: 15px 11px 14px;
+    font-size: 11px;
+  }
+
+  .settlements-toolbar {
+    align-items: flex-start;
+    flex-direction: column;
+    padding: 14px;
+  }
+
+  .settlements-search {
+    width: 100%;
+  }
+
+  .settlements-result-count {
+    align-self: flex-end;
+  }
+
+  .settlements-pagination {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .settlement-detail-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .settlement-modal {
+    max-height: 92vh;
+  }
+
+  .settlement-modal-header,
+  .settlement-modal-body {
+    padding: 16px;
+  }
+}
+
+@media (max-width: 380px) {
+  .settlements-stats {
+    grid-template-columns: 1fr;
+  }
+
+  .settlement-confirm-actions {
+    flex-direction: column;
+  }
+
+  .settlement-confirm-actions button {
+    width: 100%;
+  }
+}
+
+
+
+/* =========================================
+   MANUAL SETTLEMENT - BANK SUGGESTIONS
+========================================= */
+
+.settlement-field-group {
+  position: relative;
+}
+
+/* Browse Suggestions Button */
+.settlement-toggle-suggestions-btn {
+  border: 1px solid #cfe7dc;
+  background: #f0f8f4;
+  color: #16845d;
+  padding: 6px 11px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.settlement-toggle-suggestions-btn:hover {
+  background: #16845d;
+  color: #fff;
+  border-color: #16845d;
+}
+
+/* Suggestions Dropdown */
+.settlement-suggestions-dropdown {
+  position: relative;
+  width: 100%;
+  margin-top: 10px;
+  border: 1px solid #dfe8e3;
+  border-radius: 9px;
+  background: #fff;
+  overflow: hidden;
+  box-shadow: 0 5px 18px rgba(25, 55, 40, 0.07);
+  animation: suggestionDropdownIn 0.18s ease;
+}
+
+@keyframes suggestionDropdownIn {
+  from {
+    opacity: 0;
+    transform: translateY(-5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Dropdown Header */
+.settlement-suggestions-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 13px;
+  background: #f6faf8;
+  border-bottom: 1px solid #e8efeb;
+  color: #344054;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.settlement-suggestions-close {
+  border: none;
+  background: transparent;
+  color: #8992a3;
+  font-size: 10px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 4px 6px;
+  border-radius: 4px;
+}
+
+.settlement-suggestions-close:hover {
+  background: #eaf1ed;
+  color: #16845d;
+}
+
+/* Suggestions List */
+.settlement-suggestions-list {
+  max-height: 280px;
+  overflow-y: auto;
+  padding: 7px;
+  scrollbar-width: thin;
+  scrollbar-color: #cbd8d0 transparent;
+}
+
+.settlement-suggestions-list::-webkit-scrollbar {
+  width: 6px;
+}
+
+.settlement-suggestions-list::-webkit-scrollbar-thumb {
+  background: #cbd8d0;
+  border-radius: 10px;
+}
+
+/* Individual Suggestion */
+.settlement-suggestion-item {
+  padding: 12px;
+  margin-bottom: 7px;
+  border: 1px solid #edf0f2;
+  border-radius: 7px;
+  background: #fff;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.settlement-suggestion-item:last-child {
+  margin-bottom: 0;
+}
+
+.settlement-suggestion-item:hover {
+  border-color: #9acdb7;
+  background: #f8fcfa;
+  transform: translateY(-1px);
+  box-shadow: 0 3px 9px rgba(22, 132, 93, 0.07);
+}
+
+.settlement-suggestion-item.selected {
+  border-color: #16845d;
+  background: #f0f8f4;
+  box-shadow: inset 3px 0 0 #16845d;
+}
+
+.settlement-suggestion-item:focus-visible {
+  outline: 2px solid #16845d;
+  outline-offset: 2px;
+}
+
+/* Top Row */
+.suggestion-item-top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 9px;
+}
+
+.suggestion-id-pill {
+  padding: 5px 8px;
+  border-radius: 5px;
+  background: #edf2f7;
+  color: #475467;
+  font-size: 10px;
+  font-family: monospace;
+}
+
+.suggestion-id-pill strong {
+  color: #263449;
+}
+
+.suggestion-amount-pill {
+  padding: 5px 8px;
+  border-radius: 5px;
+  background: #e8f6ef;
+  color: #16845d;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.suggestion-date {
+  margin-left: auto;
+  color: #8992a3;
+  font-size: 10px;
+}
+
+/* Middle Row */
+.suggestion-item-mid {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 7px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #f0f2f4;
+}
+
+.suggestion-ref {
+  color: #536174;
+  font-size: 10px;
+}
+
+.suggestion-ref strong,
+.suggestion-item-narration strong {
+  color: #344054;
+}
+
+.suggestion-bank {
+  color: #16845d;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+/* Narration */
+.suggestion-item-narration {
+  margin-top: 8px;
+  color: #8992a3;
+  font-size: 10px;
+  line-height: 1.5;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* Empty / Loading State */
+.settlement-suggestions-empty {
+  padding: 22px 15px;
+  color: #8992a3;
+  font-size: 11px;
+  text-align: center;
+  line-height: 1.6;
+}
+

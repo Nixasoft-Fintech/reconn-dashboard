@@ -1,11 +1,11 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
-import Dashboard from "./components/pages/Dashboard";
-import Dashboard1 from "./components/pages/Dashboard1";
-import Login from "./components/pages/Login";
-import CompaniesPage from "./components/pages/CompaniesPage";
+import Dashboard from "./pages/dashboard/Dashboard";
+import Dashboard1 from "./pages/dashboard/Dashboard1";
+import Login from "./pages/auth/Login";
+import CompaniesPage from "./pages/companies/CompaniesPage";
 
-import HistoryPage from "./components/pages/HistoryPage";
-import HistoryDetailsPage from "./components/pages/HistoryDetailsPage";
+import HistoryPage from "./pages/history/HistoryPage";
+import HistoryDetailsPage from "./pages/history/HistoryDetailsPage";
 import ProtectedRoute from "./components/auth/ProtectedRoute";
 import PublicRoute from "./components/auth/PublicRoute";
 import DashboardLayout from "./components/layout/DashboardLayout";

@@ -9,20 +9,18 @@ export default function PublicRoute({ children }) {
 
     const verifySession = async () => {
       try {
-        const apiBaseUrl = (
-          import.meta.env.VITE_API_URL ?? ""
-        ).replace(/\/$/, "");
-
-        const response = await fetch(
-          `${apiBaseUrl}/api/auth/refresh`,
-          {
-            method: "POST",
-            credentials: "include",
-            headers: {
-              Accept: "application/json",
-            },
-          }
+        const apiBaseUrl = (import.meta.env.VITE_API_URL ?? "").replace(
+          /\/$/,
+          "",
         );
+
+        const response = await fetch(`${apiBaseUrl}/api/auth/refresh`, {
+          method: "POST",
+          credentials: "include",
+          headers: {
+            Accept: "application/json",
+          },
+        });
 
         if (!isMounted) return;
 
@@ -31,6 +29,7 @@ export default function PublicRoute({ children }) {
         if (isMounted) {
           setAuthStatus("unauthenticated");
         }
+        throw new Error("Session verification failed:", error);
       }
     };
 
