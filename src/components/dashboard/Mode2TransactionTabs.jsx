@@ -26,7 +26,7 @@ import {
 const SOURCES = {
   "Fund Request": {
     api: getFundRequests,
-    statuses: ["Unmatched", "Excluded"],
+    statuses: ["Unmatched", "Rejected"],
   },
   "VA Transfer": {
     api: getVaTransactions,
@@ -34,15 +34,15 @@ const SOURCES = {
   },
   Payout: {
     api: getPayouts,
-    statuses: ["Unmatched", "Excluded"],
+    statuses: ["Unmatched", "Rejected"],
   },
   NXPayout: {
     api: getNxpayouts,
-    statuses: ["Unmatched", "Excluded"],
+    statuses: ["Unmatched", "Rejected"],
   },
   "UPI Payout": {
     api: getUpiPayouts,
-    statuses: ["Unmatched", "Excluded"],
+    statuses: ["Unmatched", "Rejected"],
   },
   "Account Statement": {
     api: getBankTransactions,

@@ -283,6 +283,18 @@ export default function ReconciliationUploadModal({
   const [submitError, setSubmitError] = useState("");
   const [result, setResult] = useState(null);
 
+  const resetUploadForm = () => {
+    setVaFiles([]);
+    setFundFiles([]);
+    setStatementFiles([]);
+    setOrganizationReportFile(null);
+    setBankStatementFiles([]);
+    setTransactionType("all");
+    setSubmitError("");
+    setResult(null);
+    setIsAwaitingResult(false);
+  };
+
   const canSubmit =
     mode === "mode2"
       ? organizationReportFile !== null && bankStatementFiles.length > 0
@@ -298,9 +310,7 @@ export default function ReconciliationUploadModal({
   };
 
   const handleClose = () => {
-    setSubmitError("");
-    setResult(null);
-    setIsAwaitingResult(false);
+    resetUploadForm();
     onClose();
   };
 
