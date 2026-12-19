@@ -18,7 +18,14 @@ import {
 
 export async function getFundRequests(
   jobId,
-  { status = "NOT_FOUND", page = 1, limit = 100, search = "", signal } = {},
+  {
+    status = "NOT_FOUND",
+    source_status = "",
+    page = 1,
+    limit = 100,
+    search = "",
+    signal,
+  } = {},
 ) {
   const params = new URLSearchParams({
     status,
@@ -26,6 +33,10 @@ export async function getFundRequests(
     limit: String(limit),
   });
   if (search) params.set("search", search);
+
+  if (source_status) {
+    params.set("source_status", source_status);
+  }
 
   const url = `${apiBaseUrl}/api/reconciliation/${encodeURIComponent(jobId)}/fund-requests?${params}`;
 
@@ -58,7 +69,14 @@ export async function getVaTransactions(
 
 export async function getPayouts(
   jobId,
-  { status = "NOT_FOUND", page = 1, limit = 100, search = "", signal } = {},
+  {
+    status = "NOT_FOUND",
+    source_status = "",
+    page = 1,
+    limit = 100,
+    search = "",
+    signal,
+  } = {},
 ) {
   const params = new URLSearchParams({
     status,
@@ -67,6 +85,10 @@ export async function getPayouts(
   });
 
   if (search) params.set("search", search);
+
+  if (source_status) {
+    params.set("source_status", source_status);
+  }
 
   const url = `${apiBaseUrl}/api/reconciliation/${encodeURIComponent(jobId)}/payouts?${params}`;
 
@@ -79,7 +101,14 @@ export async function getPayouts(
 
 export async function getNxpayouts(
   jobId,
-  { status = "NOT_FOUND", page = 1, limit = 100, search = "", signal } = {},
+  {
+    status = "NOT_FOUND",
+    source_status = "",
+    page = 1,
+    limit = 100,
+    search = "",
+    signal,
+  } = {},
 ) {
   const params = new URLSearchParams({
     status,
@@ -88,6 +117,10 @@ export async function getNxpayouts(
   });
 
   if (search) params.set("search", search);
+
+  if (source_status) {
+    params.set("source_status", source_status);
+  }
 
   const url = `${apiBaseUrl}/api/reconciliation/${encodeURIComponent(jobId)}/nxpayouts?${params}`;
 
@@ -100,7 +133,14 @@ export async function getNxpayouts(
 
 export async function getUpiPayouts(
   jobId,
-  { status = "NOT_FOUND", page = 1, limit = 100, search = "", signal } = {},
+  {
+    status = "NOT_FOUND",
+    source_status = "",
+    page = 1,
+    limit = 100,
+    search = "",
+    signal,
+  } = {},
 ) {
   const params = new URLSearchParams({
     status,
@@ -110,6 +150,9 @@ export async function getUpiPayouts(
 
   if (search) params.set("search", search);
 
+  if (source_status) {
+    params.set("source_status", source_status);
+  }
   const url = `${apiBaseUrl}/api/reconciliation/${encodeURIComponent(jobId)}/upi-payouts?${params}`;
 
   return requestJson("Get UPI payout transactions", url, { signal });
@@ -207,4 +250,3 @@ export async function exportTransactionsCsv(
     filename,
   };
 }
-

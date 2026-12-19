@@ -91,6 +91,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 14px;
   margin-bottom: 13px;
 }
@@ -583,3 +584,32 @@
   background: var(--surface-muted);
 }
 
+.source-status-filter {
+  height: 40px;
+  min-width: 170px;
+  padding: 0 32px 0 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  background-color: #fff;
+  color: #374151;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  outline: none;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.source-status-filter:hover {
+  border-color: #9ca3af;
+}
+
+.source-status-filter:focus {
+  border-color: #176b52;
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
+}
+
+.source-status-filter option {
+  padding: 8px;
+}

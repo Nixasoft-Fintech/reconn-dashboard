@@ -54,6 +54,7 @@ function mapMode2Transaction(item) {
     accountAmount: item.bank_amount,
     accountUser: item.bank_user ?? item.bank_account_holder,
     accountDate: item.bank_date ?? item.bank_value_date,
+    accountStatus: item.bank_status ?? null,
 
     accountNarration: item.bank_narration ?? item.bank_data?.Particulars ?? "",
 

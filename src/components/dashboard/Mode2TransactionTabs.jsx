@@ -50,6 +50,8 @@ const SOURCES = {
   },
 };
 
+const SOURCE_STATUS_OPTIONS = ["failed", "pending", "refunded"];
+
 export default function Mode2TransactionTabs({
   jobId,
   isWaitingForSummary = false,
@@ -60,6 +62,7 @@ export default function Mode2TransactionTabs({
   const [fetchedCompanies, setFetchedCompanies] = useState([]);
   const [selectedSource, setSelectedSource] = useState("Fund Request");
   const [activeStatus, setActiveStatus] = useState("Unmatched");
+  const [sourceStatus, setSourceStatus] = useState("");
 
   const [transactions, setTransactions] = useState([]);
   const [total, setTotal] = useState(0);
@@ -289,6 +292,7 @@ export default function Mode2TransactionTabs({
 
         const response = await getTransactions(jobId, {
           status: apiStatus,
+          source_status: sourceStatus,
           page,
           limit: pageSize,
           search: debouncedSearch,
@@ -345,6 +349,7 @@ export default function Mode2TransactionTabs({
     isWaitingForSummary,
     onNotify,
     reloadTrigger,
+    sourceStatus,
   ]);
 
   useEffect(() => {
@@ -568,6 +573,12 @@ export default function Mode2TransactionTabs({
     setTransactions([]);
   };
 
+  const handleSourceStatusChange = (event) => {
+    setSourceStatus(event.target.value);
+    setPage(1);
+    setTransactions([]);
+  };
+
   const handleExport = async () => {
     if (!jobId || isExporting) return;
 
@@ -721,6 +732,19 @@ export default function Mode2TransactionTabs({
                 </button>
               )}
             </div>
+            <select
+              className="source-status-filter"
+              value={sourceStatus}
+              onChange={handleSourceStatusChange}
+            >
+              <option value="">All Source Statuses</option>
+
+              {SOURCE_STATUS_OPTIONS.map((status) => (
+                <option key={status} value={status}>
+                  {status}
+                </option>
+              ))}
+            </select>
           </div>
 
           <div className="transaction-table-meta">

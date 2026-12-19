@@ -51,7 +51,7 @@ export default function TransactionTable({
   mode = "mode1",
 }) {
   const isMode2 = mode === "mode2";
-  const columnCount = isMode2 ? 21 : 25;
+  const columnCount = isMode2 ? 22 : 25;
   return (
     <div className="table-wrapper">
       <table
@@ -66,7 +66,7 @@ export default function TransactionTable({
                 <th className="transaction-group-header" colSpan={10}>
                   Organization Transaction Details
                 </th>
-                <th className="transaction-group-header" colSpan={8}>
+                <th className="transaction-group-header" colSpan={9}>
                   Bank Statement Details
                 </th>
                 <th className="transaction-group-header" colSpan={2}>
@@ -96,6 +96,7 @@ export default function TransactionTable({
                 <th>Amount</th>
                 <th>Account Holder</th>
                 <th>Date</th>
+                <th>Status</th>
                 <th>Narration</th>
 
                 <th>Final Status</th>
@@ -205,6 +206,9 @@ export default function TransactionTable({
                     <td>{transaction.accountAmount ?? "—"}</td>
                     <td>{transaction.accountUser ?? "—"}</td>
                     <td>{transaction.accountDate ?? "—"}</td>
+                    <td>
+                      <StatusCell value={transaction.accountStatus} />
+                    </td>
                     <td>{transaction.accountNarration ?? "—"}</td>
 
                     <td>
