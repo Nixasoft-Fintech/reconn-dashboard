@@ -250,3 +250,35 @@ export async function exportTransactionsCsv(
     filename,
   };
 }
+
+export async function exportAllPayoutsCsv(jobId, { status, signal } = {}) {
+  if (!jobId) {
+    throw new Error("Run a reconciliation before exporting.");
+  }
+
+  if (!status) {
+    throw new Error("Choose a transaction status before exporting.");
+  }
+
+  const params = new URLSearchParams({ status });
+
+  const url = `${apiBaseUrl}/api/reconciliation/${encodeURIComponent(jobId)}/all-payouts/export?${params}`;
+
+  const response = await fetch(url, {
+    signal,
+    credentials: "include",
+    headers: { Accept: "text/csv" },
+  });
+
+  if (!response.ok) {
+    throw new Error(await getExportErrorMessage(response));
+  }
+
+  return {
+    blob: await response.blob(),
+    filename: getExportFilename(
+      response,
+      `all-payouts-${status.toLowerCase()}.csv`,
+    ),
+  };
+}

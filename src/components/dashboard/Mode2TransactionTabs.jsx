@@ -8,7 +8,6 @@ import "./TransactionTabs.css";
 import {
   createManualSettlement,
   deleteBankTransaction,
-  exportTransactionsCsv,
   getBankTransactions,
   getCompanies,
   getFundRequests,
@@ -16,6 +15,7 @@ import {
   getPayouts,
   getNxpayouts,
   getUpiPayouts,
+  exportAllPayoutsCsv,
 } from "../../services/index.js";
 
 import {
@@ -304,8 +304,12 @@ export default function Mode2TransactionTabs({
         }
 
         if (isCurrentRequest) {
-          setTransactions(response.items.map(mapMode2Transaction));
+          setTransactions(
+            response.items.map((item) => mapMode2Transaction(item)),
+          );
+
           setTotal(Number(response.total ?? response.items.length));
+
           setTotalPages(
             Number(
               response.total_pages ??
@@ -585,8 +589,7 @@ export default function Mode2TransactionTabs({
     setIsExporting(true);
 
     try {
-      const { blob, filename } = await exportTransactionsCsv(jobId, {
-        source: selectedSource,
+      const { blob, filename } = await exportAllPayoutsCsv(jobId, {
         status:
           activeStatus === "Unmatched"
             ? "NOT_FOUND"
@@ -598,13 +601,14 @@ export default function Mode2TransactionTabs({
 
       link.href = url;
       link.download = filename;
+
       document.body.appendChild(link);
       link.click();
       link.remove();
 
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 
-      onNotify?.("success", "Transaction CSV downloaded.");
+      onNotify?.("success", "Combined payout CSV downloaded.");
     } catch (err) {
       const message =
         err instanceof Error ? err.message : "Unable to export transactions.";
@@ -614,7 +618,6 @@ export default function Mode2TransactionTabs({
       setIsExporting(false);
     }
   };
-
   const isSearchPending = searchText.trim() !== debouncedSearch;
   const isTableLoading = isWaitingForSummary || isLoading || isSearchPending;
 

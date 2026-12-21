@@ -613,3 +613,7 @@
 .source-status-filter option {
   padding: 8px;
 }
+
+.bank-section-start {
+  border-left: 1px solid #EAF0EB !important;
+}
