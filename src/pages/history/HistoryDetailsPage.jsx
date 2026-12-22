@@ -40,26 +40,25 @@ function SourceSummary({ title, summary = {} }) {
     ["Total amount", summary.total_amount],
     ["Matched", summary.matched_records],
     ["Matched amount", summary.matched_amount],
-    ["Unmatched", summary.not_found_records],
-    ["Unmatched amount", summary.not_found_amount],
+    ["Unmatched", summary.unmatched_records],
+    ["Unmatched amount", summary.unmatched_amount],
   ];
 
   if (!["VA transaction", "Bank transaction"].includes(title)) {
     metrics.push(
-      ["Rejected", summary.other_records ?? 0],
-      ["Rejected amount", summary.other_amount ?? 0],
+      ["Rejected", summary.excluded_records],
+      ["Rejected amount", summary.excluded_amount],
     );
   }
 
   return (
     <article className="history-detail-card">
       <h2>{title}</h2>
-
       <dl className="history-detail-metrics">
         {metrics.map(([label, value]) => (
           <div key={label}>
             <dt>{label}</dt>
-            <dd>{formatValue(value)}</dd>
+            <dd>{formatValue(value ?? 0)}</dd>
           </div>
         ))}
       </dl>
