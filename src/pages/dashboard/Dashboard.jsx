@@ -10,6 +10,7 @@ import {
 import ReconciliationUploadModal from "../../components/dashboard/ReconciliationUploadModal";
 import "./SettlementPage.css";
 import { getDashboardMetrics } from "../../utils/reconciliation";
+
 import {
   getCompanies,
   getReconciliationSummary,
@@ -27,23 +28,26 @@ const BASE_RECONNECT_DELAY = 3000;
 const MAX_RECONNECT_DELAY = 30000;
 
 const normalizeStatus = (value) =>
-  String(value ?? "").trim().toUpperCase();
+  String(value ?? "")
+    .trim()
+    .toUpperCase();
 
 const getFailureCode = (payload = {}) =>
   String(
     payload?.failure_code ??
-    payload?.failureCode ??
-    payload?.failure_code_value ??
-    "",
+      payload?.failureCode ??
+      payload?.failure_code_value ??
+      "",
   ).trim();
 
 const isServerRestartFailure = (payload = {}) => {
   const failureCode = getFailureCode(payload).toUpperCase();
-  const searchableText = `${failureCode} ${payload?.message ??
+  const searchableText = `${failureCode} ${
+    payload?.message ??
     payload?.failure_message ??
     payload?.failureMessage ??
     ""
-    }`.toLowerCase();
+  }`.toLowerCase();
   return /(server.*restart|restart.*server|memory.*state|in-memory.*state|state.*lost|processing.*state.*lost|lost.*processing|resume.*not.*possible)/.test(
     searchableText,
   );
@@ -78,9 +82,9 @@ const getDefaultStatusMessage = (status, fallbackMessage = "") => {
 const getResponseMessage = (payload = {}) =>
   String(
     payload?.message ??
-    payload?.failure_message ??
-    payload?.failureMessage ??
-    "",
+      payload?.failure_message ??
+      payload?.failureMessage ??
+      "",
   ).trim();
 
 // -----------------------------------------------------------------------------
@@ -100,9 +104,7 @@ export default function Dashboard() {
   const [summaryStatus, setSummaryStatus] = useState("");
   const [jobStatusMessage, setJobStatusMessage] = useState("");
   const [statusConnectionState, setStatusConnectionState] = useState(() =>
-    window.localStorage.getItem(ACTIVE_JOB_ID_KEY)
-      ? "connecting"
-      : "idle",
+    window.localStorage.getItem(ACTIVE_JOB_ID_KEY) ? "connecting" : "idle",
   );
   const [canRetrySummary, setCanRetrySummary] = useState(false);
   const [retryBlockedMessage, setRetryBlockedMessage] = useState("");
@@ -133,7 +135,10 @@ export default function Dashboard() {
               : [];
 
           all = all.concat(items);
-          totalPages = typeof response?.total_pages === "number" ? response.total_pages : 1;
+          totalPages =
+            typeof response?.total_pages === "number"
+              ? response.total_pages
+              : 1;
           page += 1;
         } while (page <= totalPages && isCurrent);
 
@@ -154,8 +159,8 @@ export default function Dashboard() {
   // Refs keep values available to async callbacks without re-creating handlers.
   const toastId = useRef(0);
   const notifiedCompletedJobId = useRef(
-  window.localStorage.getItem(ACTIVE_JOB_ID_KEY) ?? "",
-);
+    window.localStorage.getItem(ACTIVE_JOB_ID_KEY) ?? "",
+  );
   const eventSourceRef = useRef(null);
   const activeJobIdRef = useRef(activeJobId);
   const reconnectTimerRef = useRef(null);
@@ -175,8 +180,7 @@ export default function Dashboard() {
     Boolean(activeJobId) && loadedSummaryJobId !== activeJobId;
   const isSummaryCompleted =
     Boolean(activeJobId) && completedSummaryJobId === activeJobId;
-  const canLoadTransactions =
-    isSummaryCompleted && !isDashboardLoading;
+  const canLoadTransactions = isSummaryCompleted && !isDashboardLoading;
 
   // ---------------------------------------------------------------------------
   // Notifications
@@ -191,10 +195,7 @@ export default function Dashboard() {
   }, []);
   useEffect(() => {
     if (!toast) return undefined;
-    const timeoutId = window.setTimeout(
-      () => setToast(null),
-      5000,
-    );
+    const timeoutId = window.setTimeout(() => setToast(null), 5000);
     return () => window.clearTimeout(timeoutId);
   }, [toast]);
 
@@ -234,31 +235,23 @@ export default function Dashboard() {
       window.localStorage.setItem(ACTIVE_JOB_ID_KEY, jobId);
       activeJobIdRef.current = jobId;
       setActiveJobId(jobId);
-      const initialSummary =
-        record?.result?.summary ?? record?.summary ?? null;
+      const initialSummary = record?.result?.summary ?? record?.summary ?? null;
       const initialStatus = normalizeStatus(
         record?.result?.status ?? record?.status,
       );
-      const initialMessage = getResponseMessage(
-        record?.result ?? record,
-      );
+      const initialMessage = getResponseMessage(record?.result ?? record);
       setDashboardSummary(initialSummary);
       setLoadedSummaryJobId(initialSummary ? jobId : "");
       setSummaryStatus(initialStatus);
       setJobStatusMessage(
-        initialMessage ||
-        getDefaultStatusMessage(initialStatus),
+        initialMessage || getDefaultStatusMessage(initialStatus),
       );
       setStatusConnectionState(
-        TERMINAL_STATUSES.has(initialStatus)
-          ? "closed"
-          : "connecting",
+        TERMINAL_STATUSES.has(initialStatus) ? "closed" : "connecting",
       );
       setCanRetrySummary(false);
       setRetryBlockedMessage("");
-      setCompletedSummaryJobId(
-        initialStatus === "COMPLETED" ? jobId : "",
-      );
+      setCompletedSummaryJobId(initialStatus === "COMPLETED" ? jobId : "");
       setSummaryError("");
       notifiedCompletedJobId.current = "";
       initialSummaryRequestRef.current = {
@@ -272,9 +265,9 @@ export default function Dashboard() {
       notify(
         initialStatus === "COMPLETED" ? "success" : "info",
         initialMessage ||
-        (initialStatus === "COMPLETED"
-          ? "Reconciliation completed successfully."
-          : "Reconciliation submitted. Waiting for processing."),
+          (initialStatus === "COMPLETED"
+            ? "Reconciliation completed successfully."
+            : "Reconciliation submitted. Waiting for processing."),
       );
     },
     [disconnectStatusStream, notify],
@@ -293,10 +286,7 @@ export default function Dashboard() {
         requestType === "final"
           ? finalSummaryRequestRef
           : initialSummaryRequestRef;
-      if (
-        requestRef.current.jobId === jobId &&
-        requestRef.current.promise
-      ) {
+      if (requestRef.current.jobId === jobId && requestRef.current.promise) {
         return requestRef.current.promise;
       }
       const requestPromise = getReconciliationSummary();
@@ -310,8 +300,7 @@ export default function Dashboard() {
         }
         const status = normalizeStatus(response?.status);
         const message =
-          getResponseMessage(response) ||
-          getDefaultStatusMessage(status);
+          getResponseMessage(response) || getDefaultStatusMessage(status);
         const summary = response?.summary ?? response ?? null;
         setDashboardSummary(summary);
         setLoadedSummaryJobId(jobId);
@@ -333,9 +322,7 @@ export default function Dashboard() {
           setCompletedSummaryJobId("");
           const retryable = isRetryableFailure(response);
           setCanRetrySummary(retryable);
-          setRetryBlockedMessage(
-            retryable ? "" : getFailureGuidance(response),
-          );
+          setRetryBlockedMessage(retryable ? "" : getFailureGuidance(response));
           setStatusConnectionState("closed");
           notify("error", message || "Reconciliation failed.");
         } else {
@@ -378,10 +365,7 @@ export default function Dashboard() {
     } catch (error) {
       console.error("Failed to refresh summary:", error);
 
-      notify(
-        "error",
-        "Settlement successful, but summary refresh failed."
-      );
+      notify("error", "Settlement successful, but summary refresh failed.");
     }
   }, [loadSummary, notify]);
 
@@ -394,8 +378,7 @@ export default function Dashboard() {
       const status = normalizeStatus(payload?.status);
       if (!status) return;
       const message =
-        getResponseMessage(payload) ||
-        getDefaultStatusMessage(status);
+        getResponseMessage(payload) || getDefaultStatusMessage(status);
       setSummaryStatus(status);
       setJobStatusMessage(message);
       if (status === "COMPLETED") {
@@ -422,9 +405,7 @@ export default function Dashboard() {
         disconnectStatusStream();
         const retryable = isRetryableFailure(payload);
         setCanRetrySummary(retryable);
-        setRetryBlockedMessage(
-          retryable ? "" : getFailureGuidance(payload),
-        );
+        setRetryBlockedMessage(retryable ? "" : getFailureGuidance(payload));
         setStatusConnectionState("closed");
         setCompletedSummaryJobId("");
         notify("error", message || "Reconciliation failed.");
@@ -497,14 +478,11 @@ export default function Dashboard() {
           },
           onError: (event, readyState) => {
             if (activeJobIdRef.current !== jobId) return;
-            console.warn(
-              "Reconciliation SSE connection error",
-              {
-                jobId,
-                readyState,
-                event,
-              },
-            );
+            console.warn("Reconciliation SSE connection error", {
+              jobId,
+              readyState,
+              event,
+            });
             if (readyState === EventSource.CONNECTING) {
               // Native EventSource will retry automatically.
               setStatusConnectionState("reconnecting");
@@ -569,10 +547,7 @@ export default function Dashboard() {
     const startMonitoring = async () => {
       try {
         const response = await loadSummary(activeJobId);
-        if (
-          cancelled ||
-          activeJobIdRef.current !== activeJobId
-        ) {
+        if (cancelled || activeJobIdRef.current !== activeJobId) {
           return;
         }
         const status = normalizeStatus(response?.status);
@@ -589,9 +564,7 @@ export default function Dashboard() {
             : "Could not load reconciliation summary.",
         );
         // Summary API failed, but try connecting to SSE anyway.
-        if (
-          activeJobIdRef.current === activeJobId
-        ) {
+        if (activeJobIdRef.current === activeJobId) {
           connectStatusStream(activeJobId);
         }
       }
@@ -635,8 +608,7 @@ export default function Dashboard() {
       if (activeJobIdRef.current !== jobId) return;
       const status = normalizeStatus(response?.status);
       const message =
-        getResponseMessage(response) ||
-        getDefaultStatusMessage(status);
+        getResponseMessage(response) || getDefaultStatusMessage(status);
       setSummaryStatus(status || "PENDING");
       setJobStatusMessage(message);
       if (status === "COMPLETED") {
@@ -649,34 +621,23 @@ export default function Dashboard() {
       if (status === "FAILED") {
         const retryable = isRetryableFailure(response);
         setCanRetrySummary(retryable);
-        setRetryBlockedMessage(
-          retryable ? "" : getFailureGuidance(response),
-        );
+        setRetryBlockedMessage(retryable ? "" : getFailureGuidance(response));
         setStatusConnectionState("closed");
-        notify(
-          "error",
-          message || "The reconciliation retry failed.",
-        );
+        notify("error", message || "The reconciliation retry failed.");
         return;
       }
       setCanRetrySummary(false);
       setRetryBlockedMessage("");
       setStatusConnectionState("connecting");
       connectStatusStream(jobId);
-      notify(
-        "info",
-        message || "Reconciliation retry initiated.",
-      );
+      notify("info", message || "Reconciliation retry initiated.");
     } catch (error) {
       const message =
         error instanceof Error
           ? error.message
           : "Unable to retry reconciliation.";
       setSummaryError(message);
-      notify(
-        "error",
-        `Could not retry reconciliation: ${message}`,
-      );
+      notify("error", `Could not retry reconciliation: ${message}`);
     } finally {
       retryInProgressRef.current = false;
       setIsRetryingSummary(false);
@@ -693,7 +654,7 @@ export default function Dashboard() {
   // ---------------------------------------------------------------------------
   // Dashboard rendering
   // ---------------------------------------------------------------------------
-const metrics = dashboardSummary
+  const metrics = dashboardSummary
     ? getDashboardMetrics(dashboardSummary)
     : {
         summaryData: [],
@@ -702,10 +663,10 @@ const metrics = dashboardSummary
   return (
     <>
       <Header onReconcileClick={() => setIsUploadModalOpen(true)} />
+    
       {summaryError && (
         <p className="upload-submit-error" role="alert">
-          Could not load summary for job {activeJobId}:{" "}
-          {summaryError}
+          Could not load summary for job {activeJobId}: {summaryError}
         </p>
       )}
       <section className="summary-grid" aria-busy={isDashboardLoading}>
@@ -729,9 +690,7 @@ const metrics = dashboardSummary
       <TransactionTabs
         companies={companies}
         jobId={canLoadTransactions ? activeJobId : ""}
-        isWaitingForSummary={
-          Boolean(activeJobId) && !canLoadTransactions
-        }
+        isWaitingForSummary={Boolean(activeJobId) && !canLoadTransactions}
         onSummaryRefresh={refreshSummary}
         summaryStatus={summaryStatus}
         jobStatusMessage={jobStatusMessage}
@@ -752,9 +711,7 @@ const metrics = dashboardSummary
         <div
           className={`app-toast app-toast-${toast.type}`}
           role={toast.type === "error" ? "alert" : "status"}
-          aria-live={
-            toast.type === "error" ? "assertive" : "polite"
-          }
+          aria-live={toast.type === "error" ? "assertive" : "polite"}
         >
           <span>{toast.message}</span>
           <button

@@ -10,6 +10,7 @@ import {
 import ReconciliationUploadModal from "../../components/dashboard/ReconciliationUploadModal";
 import "./SettlementPage.css";
 import { getMode2DashboardMetrics } from "../../utils/reconciliation";
+
 import {
   getCompanies,
   getReconciliationSummary,
@@ -661,7 +662,11 @@ export default function Dashboard1() {
       };
   return (
     <>
-      <Header onReconcileClick={() => setIsUploadModalOpen(true)} />
+      <Header
+        onReconcileClick={() => setIsUploadModalOpen(true)}
+        notify={notify}
+      />
+
       {summaryError && (
         <p className="upload-submit-error" role="alert">
           Could not load summary for job {activeJobId}: {summaryError}

@@ -33,11 +33,15 @@ export {
   getUpiPayouts,
   getBankTransactions,
   exportTransactionsCsv,
-  exportAllPayoutsCsv
+  exportAllPayoutsCsv,
 } from "./reconciliation/transactions.js";
 
 // Companies
-export { getCompanies, createCompany, updateCompany } from "./reconciliation/companyApi.js";
+export {
+  getCompanies,
+  createCompany,
+  updateCompany,
+} from "./reconciliation/companyApi.js";
 
 // Bank transactions
 export { deleteBankTransaction } from "./reconciliation/bankTransactions.js";
@@ -48,3 +52,5 @@ export {
   getManualSettlements,
   reverseManualSettlement,
 } from "./reconciliation/manualSettlements.js";
+
+export { cleanupExpiredReconciliations } from "./reconciliation/cleanup_expired_recon.js";

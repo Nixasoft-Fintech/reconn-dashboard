@@ -1,7 +1,7 @@
-
 import { CalendarDays, Upload } from "lucide-react";
+import CleanupExpiredButton from "../dashboard/CleanupExpiredButton";
 
-export default function Header({ onReconcileClick }) {
+export default function Header({ onReconcileClick, notify }) {
   return (
     <header className="dashboard-header">
       <div className="dashboard-header-copy">
@@ -28,6 +28,9 @@ export default function Header({ onReconcileClick }) {
               year: "numeric",
             }).format(new Date())}
           </span>
+        </div>
+        <div className="dashboard-actions">
+          <CleanupExpiredButton notify={notify} />
         </div>
       </div>
     </header>
