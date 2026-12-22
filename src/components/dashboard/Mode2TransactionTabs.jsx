@@ -54,6 +54,7 @@ const SOURCE_STATUS_OPTIONS = ["failed", "pending", "refunded"];
 
 export default function Mode2TransactionTabs({
   jobId,
+  isHistory = false,
   isWaitingForSummary = false,
   summaryStatus = "",
   jobStatusMessage = "",
@@ -632,7 +633,7 @@ export default function Mode2TransactionTabs({
         </div>
 
         <div className="mode2-export-actions">
-          {jobId && persistenceStatus && (
+          {!isHistory && jobId && persistenceStatus && (
             <div
               className={`mode2-persistence-status mode2-persistence-${statusTone}`}
               role="status"

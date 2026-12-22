@@ -28,7 +28,7 @@ export default function App() {
           element={
             <ProtectedRoute>
               <DashboardLayout>
-                <Dashboard />
+                <Dashboard1 />
               </DashboardLayout>
             </ProtectedRoute>
           }
@@ -39,7 +39,7 @@ export default function App() {
           element={
             <ProtectedRoute>
               <DashboardLayout>
-                <Dashboard1 />
+                <Dashboard />
               </DashboardLayout>
             </ProtectedRoute>
           }

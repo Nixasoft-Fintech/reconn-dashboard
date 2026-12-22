@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
-import TransactionTabs from "../../components/dashboard/TransactionTabs";
+import Mode2TransactionTabs from "../../components/dashboard/Mode2TransactionTabs";
 import { getReconciliationHistoryDetails } from "../../services/index";
 import HistoryFiles from "./HistoryFiles";
 
@@ -43,16 +43,18 @@ function SourceSummary({ title, summary = {} }) {
     ["Unmatched", summary.not_found_records],
     ["Unmatched amount", summary.not_found_amount],
   ];
-  if (title === "Fund request") {
+
+  if (!["VA transaction", "Bank transaction"].includes(title)) {
     metrics.push(
-      ["Rejected", summary.other_records],
-      ["Rejected amount", summary.other_amount],
+      ["Rejected", summary.other_records ?? 0],
+      ["Rejected amount", summary.other_amount ?? 0],
     );
   }
 
   return (
     <article className="history-detail-card">
       <h2>{title}</h2>
+
       <dl className="history-detail-metrics">
         {metrics.map(([label, value]) => (
           <div key={label}>
@@ -65,7 +67,7 @@ function SourceSummary({ title, summary = {} }) {
   );
 }
 
-export default function HistoryDetailsPage({ companies = [] }) {
+export default function HistoryDetailsPage() {
   const { jobId } = useParams();
   const [record, setRecord] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -100,17 +102,6 @@ export default function HistoryDetailsPage({ companies = [] }) {
     },
     [jobId],
   );
-
-  const refreshHistory = useCallback(async () => {
-    setIsLoading(true);
-    setError("");
-
-    try {
-      await loadHistoryDetails();
-    } finally {
-      setIsLoading(false);
-    }
-  }, [loadHistoryDetails]);
 
   useEffect(() => {
     if (!jobId) return undefined;
@@ -216,6 +207,7 @@ export default function HistoryDetailsPage({ companies = [] }) {
               aria-labelledby="history-summary-title"
             >
               <h2 id="history-summary-title">Transaction summary</h2>
+
               <div className="history-detail-summary-grid">
                 <SourceSummary
                   title="Fund request"
@@ -224,6 +216,15 @@ export default function HistoryDetailsPage({ companies = [] }) {
                 <SourceSummary
                   title="VA transaction"
                   summary={currentRecord.va_transaction}
+                />
+                <SourceSummary title="Payout" summary={currentRecord.payout} />
+                <SourceSummary
+                  title="UPI payout"
+                  summary={currentRecord.upi_payout}
+                />
+                <SourceSummary
+                  title="NXPayout"
+                  summary={currentRecord.nxpayout}
                 />
                 <SourceSummary
                   title="Bank transaction"
@@ -235,17 +236,20 @@ export default function HistoryDetailsPage({ companies = [] }) {
         )}
       </div>
 
-      <section
-        className="history-detail-transactions"
-        aria-label={`Transaction records for job ${jobId}`}
-      >
-        <TransactionTabs
-          key={jobId}
-          companies={companies}
-          jobId={jobId}
-          onSummaryRefresh={refreshHistory}
-        />
-      </section>
+      {currentRecord && (
+        <section
+          className="history-detail-transactions"
+          aria-label={`Transaction records for job ${jobId}`}
+        >
+          <Mode2TransactionTabs
+            key={jobId}
+            jobId={jobId}
+            isHistory
+            isWaitingForSummary={currentRecord.status !== "COMPLETED"}
+            summaryStatus={currentRecord.status}
+          />
+        </section>
+      )}
     </section>
   );
 }
